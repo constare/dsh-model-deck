@@ -1,0 +1,79 @@
+/* 002 · Gradient（渐变）
+   当前 DSH 已安装的 V0.0.19「推理等级」滑轨样式快照。
+   来源：02-dsh-model-deck/client.js 的 EFFORT_CSS（V0.0.20 工作区）。
+   皮肤加载器尚未实现，本文件暂不会被读取。 */
+
+.dmk-effort { order: 4; display: flex; align-items: center; padding: 1px 8px 6px; }
+.dmk-effort__track {
+  position: relative; flex: 1 1 auto; height: 30px; min-width: 0;
+  border-radius: 999px; outline: none; cursor: pointer; touch-action: none;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 9%, transparent);
+  /* Seven spectrum stops, all platform tokens. The rail paints them; the knob's
+     halo reads whichever one the current step sits on (paintEffort picks it). */
+  --dmk-hue-0: var(--dsw-static-neutral-500);
+  --dmk-hue-1: var(--dsw-static-blue-400);
+  --dmk-hue-2: var(--dsw-alias-state-business-primary);
+  --dmk-hue-3: var(--dsw-alias-state-done-primary);
+  --dmk-hue-4: var(--dsw-alias-state-success-primary);
+  --dmk-hue-5: var(--dsw-alias-state-warn-primary);
+  --dmk-hue-6: var(--dsw-alias-state-error-primary);
+  --dmk-glow: var(--dsw-alias-state-business-primary);
+}
+.dmk-effort__track:focus-visible:not([data-pointer="true"]) {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 9%, transparent),
+    0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-business-primary) 55%, transparent);
+}
+.dmk-effort__rail {
+  position: absolute; inset: 3px; border-radius: 999px;
+  /* The band runs knob-centre to knob-centre (9px in from each end). The seven
+     stops below are only the fallback: paintEffort rewrites --dmk-spectrum with
+     one stop per level, so the number of colour steps always matches the number
+     of levels this model actually has. */
+  --dmk-span: calc(100% - 18px);
+  --dmk-spectrum: linear-gradient(90deg,
+    var(--dmk-hue-0) 9px,
+    var(--dmk-hue-1) calc(9px + var(--dmk-span) / 6),
+    var(--dmk-hue-2) calc(9px + var(--dmk-span) / 3),
+    var(--dmk-hue-3) calc(9px + var(--dmk-span) / 2),
+    var(--dmk-hue-4) calc(100% - 9px - var(--dmk-span) / 3),
+    var(--dmk-hue-5) calc(100% - 9px - var(--dmk-span) / 6),
+    var(--dmk-hue-6) calc(100% - 9px));
+}
+/* The tail stays unpainted on purpose: a level the model has not reached must
+   not carry its colour. Only the track's own neutral groove shows through. */
+.dmk-effort__fill {
+  position: relative; height: 100%; width: 100%; border-radius: 999px;
+  background: var(--dmk-spectrum);
+  clip-path: inset(0 calc(100% - (9px + (100% - 18px) * var(--dmk-ratio, 0))) 0 0 round 999px);
+  transition: clip-path 150ms cubic-bezier(.2, .8, .25, 1);
+}
+.dmk-effort__knob {
+  position: absolute; top: 50%; margin: -12px 0 0 -12px;
+  left: calc(12px + (100% - 24px) * var(--dmk-ratio, 0));
+  width: 24px; height: 24px; border-radius: 50%; pointer-events: none;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .45), 0 0 0 1px rgba(0, 0, 0, .06);
+  transition: left 150ms cubic-bezier(.2, .8, .25, 1), box-shadow 150ms ease;
+}
+.dmk-effort__track:hover .dmk-effort__knob,
+.dmk-effort__track[data-dragging="true"] .dmk-effort__knob {
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .45), 0 0 0 1px rgba(0, 0, 0, .06),
+    0 0 0 5px color-mix(in srgb, var(--dmk-glow) 26%, transparent);
+}
+/* While dragging, nothing may trail the pointer: the knob and the fill are
+   painted with the raw pointer ratio, so both transitions are off. They come
+   back the moment the finger lifts, which is what makes the release glide into
+   the nearest level instead of jumping. */
+.dmk-effort__track[data-dragging="true"] {
+  cursor: grabbing;
+}
+.dmk-effort__track[data-dragging="true"] .dmk-effort__knob {
+  transition: box-shadow 150ms ease;
+}
+.dmk-effort__track[data-dragging="true"] .dmk-effort__fill {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dmk-effort__fill, .dmk-effort__knob { transition: none; }
+}

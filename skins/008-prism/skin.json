@@ -1,0 +1,7 @@
+{
+  "id": "008-prism",
+  "name": "Prism",
+  "version": "0.0.1",
+  "description": "白棱镜底切出七色光带，色相 6s 转一圈，高光 3s 从右画外扫到左画外；30px 磨砂玻璃钮。",
+  "author": "constare"
+}

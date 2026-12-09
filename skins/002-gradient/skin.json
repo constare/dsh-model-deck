@@ -1,0 +1,8 @@
+{
+  "id": "002-gradient",
+  "name": "Gradient",
+  "version": "0.0.1",
+  "description": "Built-in gradient skin for dsh-model-deck — the currently installed spectrum effort slider.",
+  "author": "constare",
+  "style": "gradient.css"
+}

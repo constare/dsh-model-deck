@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="180" height="180" role="img" aria-label="dsh-model-deck">
+  <desc>dsh-model-deck · https://github.com/constare</desc>
+  <rect x="8" y="8" width="164" height="164" rx="34" fill="#161a22"/>
+  <rect x="34" y="46" width="112" height="22" rx="8" fill="#2a3140" stroke="#3d4657" stroke-width="2"/>
+  <rect x="34" y="78" width="112" height="22" rx="8" fill="#2a3140" stroke="#3d4657" stroke-width="2"/>
+  <rect x="34" y="110" width="76" height="22" rx="8" fill="#2a3140" stroke="#3d4657" stroke-width="2"/>
+  <path d="M120 116l14 11-14 11" fill="none" stroke="#7aafff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="60" cy="57" r="5" fill="#7aafff"/>
+</svg>

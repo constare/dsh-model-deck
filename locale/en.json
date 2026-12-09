@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Model Deck",
+    "description": "Folds the model picker into one parent row per provider (open a provider to list only its models, with a back row to return), turns the reasoning-level control into a draggable rail, and lets that rail wear any of 24 built-in skins. Open Settings → Model Deck to browse the skins, import your own from a folder or a .zip, roll a random skin, or switch the plugin off; the skin in force is printed in the picker itself. It works on the rendered host DOM, so if a DSH release changes the model menu structure the deck falls back to the untouched host list."
+  }
+}
