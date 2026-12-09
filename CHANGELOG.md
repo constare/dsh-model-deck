@@ -1,5 +1,29 @@
 # Changelog · dsh-model-deck
 
+## 0.0.99 — 主页图换成方案 A：4 款皮肤 × 左深色 / 右浅色（2 倍图）
+
+仓库首屏那张图重做：原来是 876×506 的单套深色行条，放进 README 被放大后发糊；现在换成 1960×1250 的 2 倍图，四款皮肤（星球滑块 / 青花瓷 / 凝霜极光 / 透明水晶）每款一行，左半深色、右半浅色，整行内容（图标 + 名称 + 描述 + 滑轨）都在。**只换图与它的一句 alt 文案**，代码、皮肤、设置项、locale、`cordis.patch.yml`、`icon.svg`、`screenshots.json` 与 0.0.98 逐字节相同。
+
+### 改了什么
+
+- **`assets/readme/skins.png`**（876×506 / 157713 B → 1960×1250 / 629054 B）：方案 A「逐款对照」。素材取自设置页真实像素——在复刻台里挂载真实设置页，用 CDP `Emulation.setDeviceMetricsOverride` 把设备像素比设为 2、`Page.captureScreenshot` 截 2000×2800 的整页，再按每行的实测矩形逐行裁切（星球 canvas 的 dpr 上限就是 2，所以 2 倍下是清晰的）；行条外圈留 8px 真实面板底色，圆角由 HTML 的 `border-radius` 裁出，最后整块 `.hero` 再按 2 倍截一次。
+- **`README.md`**（7157 → 7187 B，116 行不变）：首屏 `<img>` 的 `alt` 补上「左半深色、右半浅色」。
+- **`package.json`**：`version` → 0.0.99。
+
+### 说明
+
+- 图里「星球滑块」那一行的描述是**截图台里临时改短的**（去掉结尾的「，少一档少一颗」，让四行行高统一成 103px），`client.js` 的 `SKIN_DESCRIPTIONS.planet` 没有动——产品里那一行仍是原文案、仍会折成两行。
+- 这张图仍然不进 `screenshots.json`（市场画廊已有 7 张，上限 8）。
+
+### 验证
+
+- 看图复核：新图里只有 4 条皮肤行与文字标签，没有密钥 / 二维码 / 内网地址 / 账号名。
+- `node --check client.js`、`node --check index.js` 均 exit 0。
+- 复刻台截图（`v147-hero-short-2x-20261209.mjs`）：四行行高都是 103，星球描述 1 行（15.9px），`__errors` / `__warns` 均为空。
+- 方案页渲染（`v147-hero-render-20261209.mjs`）：`.hero` 实测 980×625，8 张图全部解码，输出 `hero-A-rows.png` 1960×1250。
+- 脱敏：`secret-scan.ps1 -Path 02-dsh-model-deck -ListOpaque` → HIGH 0 / LOW 0，exit 0。
+- 与 V0.0.98 快照逐文件比对：76 个文件，改动 4 个（`CHANGELOG.md`、`README.md`、`assets/readme/skins.png`、`package.json`），新增 0 个，删除 0 个，其余 72 个 SHA256 全等。
+
 ## 0.0.98 — 上架准备：主页 4 皮肤图、README 重写、重启入口降级
 
 准备把插件挂到公开仓库与插件市场：主页换上一张 4 款皮肤的真实滑轨拼版，README 从 180 行压到 117 行并改成「装上以后 → 安装 → 更新 → 卸载 → 皮肤 → 已知限制 → 许可证」的顺序，历史条目里的本机绝对路径全部清掉；设置页「重启 DSH」在不能重启的环境里改成提示手动重启，不再把注定失败的请求发出去。**皮肤 id、皮肤顺序、设置项、locale 文案、`cordis.patch.yml`、`icon.svg`、`screenshots.json` 与 0.0.97 逐字节相同。**

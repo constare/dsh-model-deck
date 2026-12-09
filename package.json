@@ -1,6 +1,6 @@
 {
   "name": "dsh-model-deck",
-  "version": "0.0.98",
+  "version": "0.0.99",
   "description": "Provider-grouped model picker with a reasoning-level slider and 24 built-in slider skins, plus a settings page for importing and switching them.",
   "type": "module",
   "license": "MIT",

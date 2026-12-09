@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/readme/skins.png" width="100%" alt="星球滑块、青花瓷、凝霜极光、透明水晶四款皮肤下的推理等级滑轨" />
+  <img src="assets/readme/skins.png" width="100%" alt="星球滑块、青花瓷、凝霜极光、透明水晶四款皮肤下的推理等级滑轨，左半深色、右半浅色" />
 </div>
 
 # dsh-model-deck
