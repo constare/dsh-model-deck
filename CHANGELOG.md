@@ -1,5 +1,22 @@
 # Changelog · dsh-model-deck
 
+## 0.0.100 — 改用 npm Trusted Publishing 发版：推送 tag 即发布
+
+0.0.99 是用一次性令牌从本机发到 npm 的。从这一版开始发布改走 GitHub Actions + OIDC：推送形如 `v0.0.100` 的 tag，CI 自己向 npm 换一次性发布凭证完成发布，仓库里不再需要保存任何 npm 令牌。**插件行为零改动**——`client.js`、`index.js`、`cordis.patch.yml`、`icon.svg`、`locale/`、`skins/`、`assets/`、`screenshots.json` 与 0.0.99 逐字节相同。
+
+### 改了什么
+
+- **`.github/workflows/publish.yml`**（新增，不进 npm 包）：`push tags: v*` 触发，`permissions: id-token: write` + `contents: read`，`ubuntu-latest` + Node 24，固定 `npm@11.21.3`（Trusted Publishing 要求 npm ≥ 11.5.1；用 OIDC 发 dist-tag 还要 ≥ 11.21.0）。发布前四道守卫：tag 必须等于 `package.json` 的版本、这个版本还没发过、`node --check index.js` / `client.js`、最后才 `npm publish`。全程不设 `NODE_AUTH_TOKEN`。
+- **`README.md`**：命令行安装从只有 `github:constare/dsh-model-deck` 改成 npm 包名 `dsh-model-deck`（GitHub 方式保留为备选），更新一节补 `add dsh-model-deck@latest`，首屏徽章加 npm 版本、版本号改 0.0.100，英文摘要同步。
+- **`package.json`**：`version` → 0.0.100。
+
+### 验证
+
+- `npm pack --dry-run` → 75 个文件，`.github` 0 个条目（工作流不进包）。
+- 工作流 YAML 解析通过：`on.push.tags = ["v*"]`、`permissions.id-token = write`、7 个步骤、发布步骤只有 `npm publish`、全文无 `NODE_AUTH_TOKEN`、无 Tab。
+- `node --check client.js`、`node --check index.js` 均 exit 0。
+- 脱敏：`secret-scan.ps1 -Path 02-dsh-model-deck -ListOpaque` → HIGH 0 / LOW 0，exit 0。
+
 ## 0.0.99 — 主页图换成方案 A：4 款皮肤 × 左深色 / 右浅色（2 倍图）
 
 仓库首屏那张图重做：原来是 876×506 的单套深色行条，放进 README 被放大后发糊；现在换成 1960×1250 的 2 倍图，四款皮肤（星球滑块 / 青花瓷 / 凝霜极光 / 透明水晶）每款一行，左半深色、右半浅色，整行内容（图标 + 名称 + 描述 + 滑轨）都在。**只换图与它的一句 alt 文案**，代码、皮肤、设置项、locale、`cordis.patch.yml`、`icon.svg`、`screenshots.json` 与 0.0.98 逐字节相同。

@@ -8,7 +8,7 @@
 
 > Provider-grouped model picker with a draggable reasoning-level rail and 24 skins for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).
 
-![version](https://img.shields.io/badge/version-0.0.98-blue) ![license](https://img.shields.io/badge/license-MIT-green) ![DSH](https://img.shields.io/badge/DSH-%3E%3D0.2.2--0%20%3C0.3.0-8b5cf6)
+![npm](https://img.shields.io/npm/v/dsh-model-deck) ![version](https://img.shields.io/badge/version-0.0.100-blue) ![license](https://img.shields.io/badge/license-MIT-green) ![DSH](https://img.shields.io/badge/DSH-%3E%3D0.2.2--0%20%3C0.3.0-8b5cf6)
 
 ## 装上以后
 
@@ -24,6 +24,12 @@
 **命令行**（`<profile>` 桌面端填 `desktop`，Web 端填 `web`）：
 
 ```bash
+dsh plugin --profile <profile> add dsh-model-deck
+```
+
+包发在 npm 上，也可以直接从 GitHub 装：
+
+```bash
 dsh plugin --profile <profile> add github:constare/dsh-model-deck
 ```
 
@@ -35,7 +41,7 @@ dsh plugin --profile <profile> add github:constare/dsh-model-deck
 
 ## 更新
 
-市场里「插件 → 已安装」会标出「有新版本」，点「立即更新」；也可以用「全部更新」一次升完。命令行重跑一遍上面的 `add` 效果一样。刚发布不到一天的版本市场会先按住，点「立即更新」可以立刻装。
+市场里「插件 → 已安装」会标出「有新版本」，点「立即更新」；也可以用「全部更新」一次升完。命令行重跑一遍上面的 `add`（或写 `dsh plugin --profile <profile> add dsh-model-deck@latest`）效果一样。刚发布不到一天的版本市场会先按住，点「立即更新」可以立刻装。
 
 更新只换插件本体：你自己导入的皮肤放在 `<DSH_HOME>/dsh-model-deck/skins/`，随机模式和皮肤池存在浏览器 `localStorage`，都不会被动。
 
@@ -113,4 +119,4 @@ dsh plugin --profile <profile> remove dsh-model-deck
 
 ---
 
-**English.** `dsh-model-deck` folds the DSH model picker into one row per provider and turns the reasoning-level control into a draggable rail with 24 built-in skins, plus your own CSS skins, a random-skin mode and a settings page for all of it. Install it from DSH settings → Plugins → market, or run `dsh plugin --profile <profile> add github:constare/dsh-model-deck`, then restart DSH. Update from the market's installed list or by re-running the same command; imported skins and settings are never touched. MIT, with planet textures under CC BY 4.0.
+**English.** `dsh-model-deck` folds the DSH model picker into one row per provider and turns the reasoning-level control into a draggable rail with 24 built-in skins, plus your own CSS skins, a random-skin mode and a settings page for all of it. Install it from DSH settings → Plugins → market, or run `dsh plugin --profile <profile> add dsh-model-deck`, then restart DSH. Update from the market's installed list or by re-running the same command; imported skins and settings are never touched. MIT, with planet textures under CC BY 4.0.

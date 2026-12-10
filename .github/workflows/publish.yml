@@ -1,0 +1,54 @@
+# 把 dsh-model-deck 发到 npm：Trusted Publishing（OIDC），全程不需要任何 npm 令牌。
+# 触发方式：推送形如 v0.0.100 的 tag。
+# npmjs.com 上必须有一条指向 constare/dsh-model-deck + publish.yml 的 Trusted Publisher 配置，
+# 并且允许 npm publish；配置建好后 2 天内要完成第一次成功发布才算生效。
+name: Publish to npm
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  id-token: write  # 生成 OIDC 令牌，npm CLI 用它换一次性发布令牌
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false  # 发布构建不缓存
+
+      - name: 固定 npm 版本
+        run: npm install -g npm@11.21.3
+
+      - name: tag 必须等于 package.json 里的版本
+        run: |
+          version="$(node --input-type=commonjs -p "require('./package.json').version")"
+          if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} 与 package.json 的版本 ${version} 不一致"
+            exit 1
+          fi
+
+      - name: 这个版本还没发过
+        run: |
+          version="$(node --input-type=commonjs -p "require('./package.json').version")"
+          published="$(npm view "dsh-model-deck@${version}" version 2>/dev/null || true)"
+          if [ "${published}" = "${version}" ]; then
+            echo "::error::dsh-model-deck@${version} 已经发布过了"
+            exit 1
+          fi
+
+      - name: 语法检查
+        run: |
+          node --check index.js
+          node --check client.js
+
+      - name: 发布
+        run: npm publish
