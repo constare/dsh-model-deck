@@ -111,6 +111,17 @@ dsh plugin --profile <profile> remove dsh-model-deck
 
 插件市场展示的 7 张截图在 [`screenshots.json`](screenshots.json) 里声明。
 
+
+## 支持
+
+这个插件免费、MIT 开源，没有广告、没有账号、不收费也不会收费。
+
+如果它刚好合你的用，可以[在爱发电上支持我](https://afdian.com/a/cvxcvvvcx1)—— 支持新的皮肤和修复bug。
+
+不方便花钱也没关系：给个 star、转发一下、或者遇到问题报个 issue，都是支持。
+
+另外您的star,就是我最大更新的动力,万分感谢.
+
 ## 许可证
 
 代码 MIT，见 [LICENSE](LICENSE)。`skins/001-planet-slider/assets` 里的星球贴图来自 [Solar System Scope](https://www.solarsystemscope.com/textures/)，CC BY 4.0；其余皮肤全部是纯 CSS，运行时不下任何外部资源。
