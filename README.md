@@ -116,7 +116,7 @@ dsh plugin --profile <profile> remove dsh-model-deck
 
 这个插件免费、MIT 开源，没有广告、没有账号、不收费也不会收费。
 
-如果它刚好合你的用，可以[在爱发电上支持我](https://afdian.com/a/cvxcvvvcx1)—— 支持新的皮肤和修复bug。
+如果它刚好合你的用，可以[在爱发电上支持我](https://afdian.com/a/constare)—— 支持新的皮肤和修复bug。
 
 不方便花钱也没关系：给个 star、转发一下、或者遇到问题报个 issue，都是支持。
 
