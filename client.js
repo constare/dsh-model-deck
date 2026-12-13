@@ -26,11 +26,17 @@ const SURFACE_SELECTOR = 'div[data-menu-material][style*="--dsh-model-anchor"]'
 const MENU_SELECTOR = '[role="menu"]'
 const ROW_SELECTOR = '[role="menuitemradio"]'
 const SEARCH_SELECTOR = 'input[role="searchbox"]'
-const HEADING_SELECTOR = '[class*="_heading_"]'
+/* 0.3.0 起提供方标题改成稳定的 data-menu-group-heading（类名变成 <hash>_heading，
+   不再是 <hash>_heading_<n>）；老写法留着兜底，两种 DSH 都能命中。 */
+const HEADING_SELECTOR = '[data-menu-group-heading], [class*="_heading_"]'
 /** The composer capsule and the pane share one inline anchor variable. */
 const TRIGGER_SELECTOR = 'button[style*="--dsh-model-anchor"]'
 /** Drilled rows inside the root pane ("模型" / "推理等级"); other panes have none. */
 const ROOT_CELL_SELECTOR = 'button[role="menuitem"]'
+/** 0.3.0 起根面板还会渲染别的插件通过 conversation.input.model.options 注入的行
+ *  （例如「智能体团队协作」），它们同样是 button[role="menuitem"]，但点开的是插件
+ *  自己的二级面板，不是模型 / 推理等级。认位置取前两行会把它们当成推理等级锁死。 */
+const PANE_ROW_ATTR = 'data-model-menu-pane'
 const MARK = 'data-dmk-deck'
 const RETURN_LABEL = '← 返回'
 const UNGROUPED_LABEL = '未分组'
@@ -2942,21 +2948,10 @@ const FUSE_CSS = `
 .dmk-settings__retry:hover {
   background: var(--dsw-alias-interactive-bg-hover, rgba(255, 255, 255, 0.08));
 }
-/* 静底（背景优化）：宿主的设置对话框是半透明的，壁纸引擎的 glass 子包会把填充改写成带
-   alpha 的 color-mix，于是壁纸就从页面后面透出来 —— 亮色壁纸会在深色卡片之间留下一块
-   突兀的色斑。这里只在插件自己的设置页打开期间，给包住它的宿主对话框压一层暗底并虚化：
-   标题栏和内容区因此是同一层底色，不会出现「背景顶边正好贴着标题文字」的接缝；页面
-   卸载时摘掉这个类，宿主其它设置页不受影响。
-   76% 是为了留住一点宿主氛围；想要纯平底色就把它改成 100%。 */
-.dmk-calm-host {
-  background: color-mix(in srgb, var(--dmk-solid-layer-1, #232324) 76%, transparent) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(.5) !important;
-  backdrop-filter: blur(20px) saturate(.5) !important;
-}
-/* 面板自己不再单独铺底：整块对话框已经是同一层底色，面板再铺一层就会在标题文字上方留下一道色阶。 */
-.dmk-calm-pane {
-  background: transparent !important;
-}
+/* 背景一律交给宿主：以前这里给包住这一页的宿主对话框压了一层 76% 的暗底
+   （.dmk-calm-host）并把面板底色清成透明（.dmk-calm-pane），结果我们这一页比官方
+   设置页暗一档（实测 #1f1f1f vs 官方的 #2c2c2e）。现在不再覆盖任何一层底色，
+   这一页和官方设置页用同一套宿主表面。 */
 
 `.trim()
 
@@ -3741,6 +3736,7 @@ body[data-ds-dark-theme] .dmk-settings__author-name {
 .dmk-opt.is-off { opacity: .55; cursor: default; }
 .dmk-opt--restart { cursor: default; margin-top: 8px; }
 .dmk-opt--restart .dmk-settings__ghost { white-space: nowrap; }
+.dmk-opt--hide-new { margin-top: 8px; }
 .dmk-opt__text { display: flex; flex-direction: column; gap: 1px; flex: 1 1 auto; min-width: 0; }
 .dmk-opt__name {
   display: inline-flex; align-items: center; gap: 6px;
@@ -5488,6 +5484,10 @@ const SKIN_STORAGE = {
   // Deliberately not versioned: the user's explicit restart-feature choice
   // survives plugin updates, unlike the safety-reset full-access switch.
   restart: 'dsh-model-deck:restart-feature',
+  // 隐藏侧栏「新会话」按钮同样是用户的明确选择，跨升级保留。
+  hideNewSession: 'dsh-model-deck:hide-new-session',
+  // 隐藏插件自动发现出来的模型组（modlens 的 vision 包装组），同样跨升级保留。
+  hideDiscovered: 'dsh-model-deck:hide-discovered-groups',
 }
 /* 随机方式与随机池分开记：换模式不该把勾好的池子清掉。 */
 const RANDOM_STORAGE = {
@@ -5513,7 +5513,7 @@ const DICE_ICON = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="
   + '</svg>'
 const REPO_URL = 'https://github.com/constare/dsh-model-deck'
 const REPO_LABEL = 'constare/dsh-model-deck'
-const AFDIAN_URL = 'https://afdian.com/a/cvxcvvvcx1'
+const AFDIAN_URL = 'https://afdian.com/a/constare'
 const TG_URL = 'https://t.me/dsh_ai_01'
 const SOLAR_TEXTURES_URL = 'https://www.solarsystemscope.com/textures/'
 const CC_BY_URL = 'https://creativecommons.org/licenses/by/4.0/'
@@ -5525,7 +5525,9 @@ const CC_BY_URL = 'https://creativecommons.org/licenses/by/4.0/'
 const FUSE_STORAGE = 'dsh-model-deck:fuse'
 // Bumped together with package.json: a new build earns a fresh attempt after a
 // fuse trip, so shipping a fix does not need the user to clear storage by hand.
-const CLIENT_BUILD = '0.0.91'
+// 「关于作者」页显示的版本号就是它，所以它必须和 package.json 的 version 一致 ——
+// 每次发版后跑 v195-client-build-drift-check-20261213.mjs 复核一次。
+const CLIENT_BUILD = '0.0.102'
 
 const FUSE_WINDOW_MS = 8000
 const FUSE_FAULT_LIMIT = 5
@@ -5691,11 +5693,18 @@ function readSkinState() {
   let merge = true
   // 重启入口是危险动作，默认关闭；用户打开后长期记忆，插件升级也不会重置。
   let restart = false
+  // 隐藏「新会话」按钮会改宿主侧栏，默认必须关闭：装上插件不等于同意改界面。
+  let hideNewSession = false
+  // 隐藏「自动发现的模型组」默认关闭：它们是别的插件注册的真实可用路由，
+  // 藏起来等于让用户找不到一条还能用的模型，默认不能替用户做这个决定。
+  let hideDiscovered = false
   try {
     const e = window.localStorage.getItem(SKIN_STORAGE.enabled)
     const s = window.localStorage.getItem(SKIN_STORAGE.skin)
     const m = window.localStorage.getItem(SKIN_STORAGE.merge)
     const r = window.localStorage.getItem(SKIN_STORAGE.restart)
+    const h = window.localStorage.getItem(SKIN_STORAGE.hideNewSession)
+    const d = window.localStorage.getItem(SKIN_STORAGE.hideDiscovered)
     if (e === '0') enabled = false
     // User skins are registered asynchronously from the host folder, so accept a
     // remembered `user-…` id here; loadUserSkins() drops it later if the folder
@@ -5703,6 +5712,8 @@ function readSkinState() {
     if (s !== null && (SKIN_ORDER.includes(s) || s.indexOf('user-') === 0)) skin = s
     if (m === '0') merge = false
     if (r === '1') restart = true
+    if (h === '1') hideNewSession = true
+    if (d === '1') hideDiscovered = true
     // First run: nothing stored yet, so the plugin ships switched on. Write that
     // down immediately instead of leaning on the in-memory default — otherwise a
     // later change to the default would silently flip installs that never made a
@@ -5712,6 +5723,8 @@ function readSkinState() {
     // 合并与重启在首次运行时同样落盘：以后改默认值不会偷偷翻转早就装好的配置。
     if (m === null) window.localStorage.setItem(SKIN_STORAGE.merge, merge ? '1' : '0')
     if (r === null) window.localStorage.setItem(SKIN_STORAGE.restart, restart ? '1' : '0')
+    if (h === null) window.localStorage.setItem(SKIN_STORAGE.hideNewSession, hideNewSession ? '1' : '0')
+    if (d === null) window.localStorage.setItem(SKIN_STORAGE.hideDiscovered, hideDiscovered ? '1' : '0')
   } catch {
     // localStorage can be unavailable in privacy modes; defaults still work.
   }
@@ -5721,7 +5734,7 @@ function readSkinState() {
   // Keep the chosen skin even while the switch is off: constareEffectiveSkin() already
   // reports `native` in that case, and turning the switch back on has to restore
   // what the user had picked rather than silently resetting them to the default.
-  return { enabled, skin, merge, restart }
+  return { enabled, skin, merge, restart, hideNewSession, hideDiscovered }
 }
 
 function constareEffectiveSkin() {
@@ -5756,6 +5769,8 @@ function getSkinState() {
     skin: skinState.skin,
     merge: skinState.merge,
     restart: skinState.restart,
+    hideNewSession: skinState.hideNewSession,
+    hideDiscovered: skinState.hideDiscovered,
   }
 }
 
@@ -5771,6 +5786,8 @@ function persistSkinState() {
     window.localStorage.setItem(SKIN_STORAGE.skin, skinState.skin)
     window.localStorage.setItem(SKIN_STORAGE.merge, skinState.merge ? '1' : '0')
     window.localStorage.setItem(SKIN_STORAGE.restart, skinState.restart ? '1' : '0')
+    window.localStorage.setItem(SKIN_STORAGE.hideNewSession, skinState.hideNewSession ? '1' : '0')
+    window.localStorage.setItem(SKIN_STORAGE.hideDiscovered, skinState.hideDiscovered ? '1' : '0')
   } catch {
     // The in-memory state remains correct for this session.
   }
@@ -5938,6 +5955,8 @@ function updateSkinState(patch) {
   const switched = next.enabled !== skinState.enabled
   const merged = next.merge !== skinState.merge
   const restartChanged = next.restart !== skinState.restart
+  const hideNewSessionChanged = next.hideNewSession !== skinState.hideNewSession
+  const hideDiscoveredChanged = next.hideDiscovered !== skinState.hideDiscovered
   skinState = next
   persistSkinState()
   if (switched) {
@@ -5978,6 +5997,17 @@ function updateSkinState(patch) {
   // With the master switch off the user skin CSS has to leave the page at once,
   // not at the next list refresh.
   if (switched) injectUserSkinCss()
+  // 同理：隐藏「新会话」按钮那条 CSS 跟着总开关 / 自己那一项走，勾了立刻生效、
+  // 取消立刻把按钮还回去，不用等下一次启动。
+  if (switched || hideNewSessionChanged) applyHideNewSession()
+  // 隐藏自动发现组要立刻重排：既要从折叠里放出来/收回去，也要撤掉/加上 DOM 上的隐藏。
+  if (hideDiscoveredChanged && typeof document !== 'undefined') {
+    for (const menu of Array.from(tracked)) {
+      if (!menu.isConnected) continue
+      try { forget(menu) } catch { /* 半渲染的面板不能拦住这一下重排 */ }
+    }
+    try { scan() } catch { /* 重排失败由保险丝记账 */ }
+  }
   if (restartChanged && typeof document !== 'undefined') {
     document.dispatchEvent(new CustomEvent('dsh-model-deck:restart-changed'))
   }
@@ -6917,6 +6947,33 @@ function injectUserSkinCss() {
   style.textContent = parts.join('\n')
 }
 
+/* ---- 隐藏侧栏「新会话」按钮 --------------------------------------------
+   宿主的类名带构建哈希前缀（`_2H3hWW_newSession` 这种，每次升级都会变），所以只
+   匹配稳定的 `newSession` 后缀，并且只认 <button>：同一模块里的 newSessionRow /
+   newSessionLabel / newSessionShortcut 都挂在 div / span 上，不会被这条规则误伤。
+   状态存在 SKIN_STORAGE.hideNewSession，默认关闭；总开关关掉时必须把按钮还回去。 */
+const HIDE_NEW_SESSION_CSS = 'button[class*="newSession"] { display: none !important; }'
+
+function hideNewSessionOn() {
+  return skinState.enabled === true && skinState.hideNewSession === true
+}
+
+/** 挂上 / 摘掉那条页面级 CSS。只读状态，不改记忆。 */
+function applyHideNewSession() {
+  if (typeof document === 'undefined' || document.head === null) return
+  let style = document.querySelector('style[data-dmk-hide-new-session]')
+  if (!hideNewSessionOn()) {
+    if (style !== null) style.remove()
+    return
+  }
+  if (style === null) {
+    style = document.createElement('style')
+    style.setAttribute('data-dmk-hide-new-session', '')
+    document.head.appendChild(style)
+  }
+  style.textContent = HIDE_NEW_SESSION_CSS
+}
+
 /** Directory name on disk, which is what delete/merge must use. */
 function skinFolderOf(item) {
   return typeof item.folder === 'string' && item.folder !== '' ? item.folder : item.id
@@ -7650,6 +7707,60 @@ function groupChildren(menu) {
 
 const collapse = (value) => (value ?? '').replace(/\s+/g, ' ').trim()
 
+/* ---- 自动发现的模型组 ----------------------------------------------------
+   modlens 这类插件会给每个可包装的上游路由再注册一条「vision 包装」路由
+   （provider id `modlens-<上游>` / `deepseek-modlens`，显示名带
+   `(modlens vision)`）。它们在模型菜单里各占一行，和真正的提供方混在一起。
+   开关打开时把这些组整组藏起来 —— 只是不显示，宿主那边照旧注册、照旧能跑。 */
+const DISCOVERED_HIDDEN_ATTR = 'data-dmk-discovered-hidden'
+const DISCOVERED_LABEL = /\(modlens vision\)/i
+const DISCOVERED_ID = /^(?:modlens-|deepseek-modlens$)/
+
+function hideDiscoveredGroups() {
+  return skinState.hideDiscovered === true
+}
+
+/** 目录里那些自动发现组的显示名（一次快照，别在每个组上各读一次）。 */
+function discoveredGroupNames() {
+  const names = new Set()
+  const found = directoryFor()
+  if (found === null) return names
+  let state = null
+  try { state = found.directory.store.getSnapshot() } catch { return names }
+  for (const group of (state === null || state === undefined ? [] : state.groups) ?? []) {
+    if (typeof group?.id !== 'string' || !DISCOVERED_ID.test(group.id)) continue
+    names.add(collapse(typeof group.name === 'string' ? group.name : group.id))
+  }
+  return names
+}
+
+function isDiscoveredGroup(group, names) {
+  const heading = group.querySelector(HEADING_SELECTOR)
+  const label = collapse(heading === null ? '' : heading.textContent)
+  if (label === '') return false
+  return DISCOVERED_LABEL.test(label) || names.has(label)
+}
+
+/** 把开关落到 DOM 上：藏 / 还原。它独立于折叠逻辑，关掉合并时也照常生效。 */
+function applyDiscoveredGroups(surface) {
+  const menu = surface.querySelector(MENU_SELECTOR)
+  if (menu === null) return
+  const hide = hideDiscoveredGroups()
+  const names = hide ? discoveredGroupNames() : null
+  // 用 groupChildren 而不是 [data-menu-group]：0.2.x 的组没有那个属性，
+  // 但两种 DSH 的组都满足「直接子节点 + 里面带模型行」。
+  for (const group of groupChildren(menu)) {
+    const hidden = hide && isDiscoveredGroup(group, names)
+    if (hidden) {
+      if (group.getAttribute(DISCOVERED_HIDDEN_ATTR) === null) group.setAttribute(DISCOVERED_HIDDEN_ATTR, '1')
+      if (group.style.display !== 'none') group.style.display = 'none'
+    } else if (group.getAttribute(DISCOVERED_HIDDEN_ATTR) !== null) {
+      group.removeAttribute(DISCOVERED_HIDDEN_ATTR)
+      group.style.display = ''
+    }
+  }
+}
+
 /** The provider heading text of one group root: the sticky caption's class is
  *  `_heading_<hash>_<n>` in every DSH build (the prefix survives the hash), and the
  *  structural walk after it survives a change of that convention. */
@@ -7693,6 +7804,7 @@ function rowTail(row) {
 /** Clone a real model row into a synthetic parent/back row. */
 function rowFrom(template, label, trailing) {
   const row = template.cloneNode(true)
+  stripStateClasses(row)
   for (const attribute of [
     'id', 'aria-checked', 'aria-describedby', 'aria-activedescendant',
     'data-highlighted', 'disabled', 'aria-disabled',
@@ -7710,6 +7822,39 @@ function rowFrom(template, label, trailing) {
   labelRow(row, label)
   if (tail !== null && tail !== copy) tail.textContent = trailing
   return row
+}
+
+/**
+ * 克隆出来的行不能继承模板行的**状态类**。宿主给「当前高亮行」的是
+ * `.optionActive`（CSS 里就是那块填充色），克隆那一刻模板行正好被鼠标指着，
+ * 我们这几行就会一直填着，鼠标移开也不退 —— 它们没有宿主的 onMouseMove，
+ * 宿主那边的高亮索引永远不会跟着挪走。
+ */
+function stripStateClasses(row) {
+  for (const token of Array.from(row.classList)) {
+    if (/active|selected|highlight|current|checked/i.test(token)) row.classList.remove(token)
+  }
+}
+
+/**
+ * 指针落到我们自己的一行上时，把宿主那边「最后被指着的那条模型行」的高亮摘掉。
+ * 宿主的高亮索引只由它自己那些行的 onMouseMove / onFocus 推动；我们的行没有这两个
+ * 回调，于是指针已经离开、宿主那条行却还填着。摘掉的是纯视觉标记，宿主的行为不看它。
+ */
+function clearHostHighlight(menu) {
+  for (const row of Array.from(menu.querySelectorAll(ROW_SELECTOR))) {
+    row.removeAttribute('data-highlighted')
+    for (const token of Array.from(row.classList)) {
+      if (/active|highlight/i.test(token)) row.classList.remove(token)
+    }
+  }
+}
+
+/** 我们的行一被指到就清掉宿主残留的高亮（指针离开时不会自动退）。 */
+function bindHostHighlightReset(row, menu) {
+  const clear = () => { clearHostHighlight(menu) }
+  row.addEventListener('pointerenter', clear)
+  row.addEventListener('mouseenter', clear)
 }
 
 /** Restart a CSS animation on `el`, unless the user asked for less motion. */
@@ -7831,6 +7976,7 @@ function rebuild(menu, state, template, providers, signature) {
 
   for (const provider of providers) {
     const row = rowFrom(template, provider.label, String(provider.count))
+    bindHostHighlightReset(row, menu)
     row.addEventListener('click', (event) => {
       event.preventDefault()
       event.stopPropagation()
@@ -7864,6 +8010,7 @@ function rebuild(menu, state, template, providers, signature) {
     event.stopPropagation()
     if (state.expanded !== null) toggle(menu, state, state.expanded)
   })
+  bindHostHighlightReset(headerRow, menu)
   header.appendChild(headerRow)
   if (content !== null) content.insertBefore(header, menu)
   else menu.insertBefore(header, menu.firstChild)
@@ -7871,6 +8018,7 @@ function rebuild(menu, state, template, providers, signature) {
   const back = document.createElement('div')
   back.setAttribute(MARK, 'back')
   const backRow = rowFrom(template, RETURN_LABEL, '')
+  bindHostHighlightReset(backRow, menu)
   backRow.addEventListener('click', (event) => {
     event.preventDefault()
     event.stopPropagation()
@@ -7899,7 +8047,8 @@ function forget(menu) {
     if (state.back !== null) state.back.remove()
     if (state.header !== null) state.header.remove()
     for (const group of state.groups) {
-      group.style.display = ''
+      // 被「隐藏自动发现的模型组」藏起来的组不能在这里被还原成可见。
+      group.style.display = group.getAttribute(DISCOVERED_HIDDEN_ATTR) !== null ? 'none' : ''
       const heading = group.querySelector(HEADING_SELECTOR)
       if (heading !== null) heading.style.display = ''
       for (const child of Array.from(group.querySelectorAll(ROW_SELECTOR))) child.style.paddingLeft = ''
@@ -8096,15 +8245,33 @@ function arrangeRootPane(surface) {
   // the cells are named: otherwise it becomes `cells[1]` (the effort row), gets
   // locked as the effort cell and every rescan rebuilds it — a reorder storm.
   const cells = Array.from(surface.querySelectorAll(ROOT_CELL_SELECTOR))
-    .filter((cell) => !cell.hasAttribute(SKIN_ROW_ATTR))
-  // Any other pane (model list, effort ladder) keeps the rail out of its way.
+    .filter((cell) => !cell.hasAttribute(SKIN_ROW_ATTR) && !cell.hasAttribute(PANE_ROW_ATTR)
+      && !cell.hasAttribute(TEAM_ROW_ATTR))
+  // Any other pane (model list, effort ladder, a plugin's own detail pane) keeps
+  // the rail out of its way.
   if (cells.length < 2) {
     detachRail(surface)
+    unlockForeignCells(surface, null)
+    // 不是根面板（模型列表 / 推理等级 / 插件自己的 detail 面板）：只属于根面板的
+    // 那两行必须撤掉，否则会跟着漏进这个面板里。
+    dropRootOnlyRows(surface)
+    const stale = arranged.get(surface)
+    if (stale !== undefined) {
+      // 上一轮如果把某一行当成「推理等级」锁过，这一轮它已经不是了：必须解锁，
+      // 否则那一行会永远点不动（0.3.0 的「智能体团队协作」就是这样被锁死的）。
+      unlockCell(stale.effort)
+      unlockCell(stale.lockedCell)
+      // 同理：我们自己的团队协作按钮行也要撤掉，把宿主那一行还回去。
+      restoreTeamRow(stale.parent, stale.teamRow)
+      arranged.delete(surface)
+    }
     return
   }
   const [model, effort] = cells
   const parent = model.parentElement
   if (parent === null || effort.parentElement !== parent) return
+  // 旧版本可能把别的行当成推理等级锁死（0.3.0 的插件面板行）：先扫一遍清掉。
+  unlockForeignCells(surface, effort)
   // Switch off = the feature is not installed: undo the re-ordering and any rail
   // so this pane looks exactly like it does in a stock browser session.
   if (skinState.enabled !== true) {
@@ -8117,7 +8284,8 @@ function arrangeRootPane(surface) {
   const others = Array.from(parent.children).filter(
     (child) => child !== model && child !== effort
       && child.getAttribute('aria-hidden') !== 'true'
-      && !child.hasAttribute(MARK) && !child.hasAttribute(SKIN_ROW_ATTR),
+      && !child.hasAttribute(MARK) && !child.hasAttribute(SKIN_ROW_ATTR)
+      && !child.hasAttribute(TEAM_ROW_ATTR),
   )
   if (model.style.order !== ROOT_ORDER.model) model.style.order = ROOT_ORDER.model
   if (effort.style.order !== ROOT_ORDER.effort) effort.style.order = ROOT_ORDER.effort
@@ -8125,16 +8293,23 @@ function arrangeRootPane(surface) {
     if (other.style.order !== ROOT_ORDER.rest) other.style.order = ROOT_ORDER.rest
   }
   const previous = arranged.get(surface)
+  if (previous !== undefined && previous.lockedCell !== undefined && previous.lockedCell !== null
+    && previous.lockedCell !== effort) {
+    unlockCell(previous.lockedCell)
+  }
   const entry = {
     model, effort, others, parent,
     slider: previous === undefined ? null : previous.slider,
     // The skin row outlives a rescan the same way the rail does: rebuilding it
     // would drop the pointer/focus state mid-interaction.
     skinRow: previous === undefined ? null : previous.skinRow,
+    teamRow: previous === undefined ? null : previous.teamRow,
+    lockedCell: null,
   }
   arranged.set(surface, entry)
   syncEffort(surface)
   syncSkinRow(entry)
+  syncTeamRow(entry)
   // A pane React re-rendered wholesale drops our view with its old children: the
   // map has to forget it, or a later click would see a view that is gone.
   reconcileSkinViews()
@@ -8144,12 +8319,18 @@ function arrangeRootPane(surface) {
 function releaseRootPane(surface) {
   detachRail(surface)
   clearPanelWidth(surface)
+  unlockForeignCells(surface, null)
   const entry = arranged.get(surface)
   if (entry === undefined) return
+  // detachRail 只在真的摘掉滑轨时才解锁；滑轨本来就不在时也必须把锁清掉。
+  unlockCell(entry.effort)
+  unlockCell(entry.lockedCell)
   // The skin view and the skin row are ours, not the browser's: dropping the
   // switch has to take them away with the rail.
   closeSkinView(entry.parent)
   if (entry.skinRow !== null && entry.skinRow !== undefined) entry.skinRow.remove()
+  restoreTeamRow(entry.parent, entry.teamRow)
+  entry.teamRow = null
   entry.model.style.order = ''
   entry.effort.style.order = ''
   for (const other of entry.others) other.style.order = ''
@@ -8184,6 +8365,28 @@ function trapEffortCell(cell) {
   })
 }
 
+/** 把一行恢复成宿主原来的样子：去掉锁、恢复 tabindex。只动我们碰过的那几个属性。 */
+function unlockCell(cell) {
+  if (cell === null || cell === undefined) return
+  if (cell.getAttribute(EFFORT_LOCK) !== null) cell.removeAttribute(EFFORT_LOCK)
+  if (cell.getAttribute('aria-disabled') !== null) cell.removeAttribute('aria-disabled')
+  const originalTabindex = cellTabindex.has(cell) ? cellTabindex.get(cell) : null
+  if (originalTabindex === null) {
+    if (cell.getAttribute('tabindex') === '-1') cell.removeAttribute('tabindex')
+  } else if (cell.getAttribute('tabindex') !== originalTabindex) {
+    cell.setAttribute('tabindex', originalTabindex)
+  }
+}
+
+/** 面板里任何带着我们锁、却不是当前「推理等级」那一行的元素，一律解锁。
+ *  旧版本按位置取前两行，可能把插件面板行（智能体团队协作）锁死；升级后那一行
+ *  已经不再被当成推理等级，但锁还留在 DOM 上，不扫一遍它就永远点不开二级面板。 */
+function unlockForeignCells(surface, keep) {
+  for (const cell of Array.from(surface.querySelectorAll('[' + EFFORT_LOCK + ']'))) {
+    if (cell !== keep) unlockCell(cell)
+  }
+}
+
 /**
  * Once the rail exists the row is a label, not an entry: the effort sub-pane
  * it used to open is redundant, so the row is made inert instead of removed
@@ -8192,6 +8395,12 @@ function trapEffortCell(cell) {
 function lockEffortCell(entry) {
   const locked = entry.slider !== null
   const cell = entry.effort
+  if (cell === null || cell === undefined) return
+  // 换过「推理等级」那一行时，上一把锁必须先撤掉，不然旧行永远点不动。
+  if (entry.lockedCell !== undefined && entry.lockedCell !== null && entry.lockedCell !== cell) {
+    unlockCell(entry.lockedCell)
+    entry.lockedCell = null
+  }
   if (locked) {
     if (cell.getAttribute(EFFORT_LOCK) !== 'locked') cell.setAttribute(EFFORT_LOCK, 'locked')
     if (cell.getAttribute('aria-disabled') !== 'true') cell.setAttribute('aria-disabled', 'true')
@@ -8201,16 +8410,11 @@ function lockEffortCell(entry) {
     if (!cellTabindex.has(cell)) cellTabindex.set(cell, cell.getAttribute('tabindex'))
     if (cell.getAttribute('tabindex') !== '-1') cell.setAttribute('tabindex', '-1')
     trapEffortCell(cell)
+    entry.lockedCell = cell
     return
   }
-  if (cell.getAttribute(EFFORT_LOCK) !== null) cell.removeAttribute(EFFORT_LOCK)
-  if (cell.getAttribute('aria-disabled') !== null) cell.removeAttribute('aria-disabled')
-  const originalTabindex = cellTabindex.has(cell) ? cellTabindex.get(cell) : null
-  if (originalTabindex === null) {
-    if (cell.getAttribute('tabindex') === '-1') cell.removeAttribute('tabindex')
-  } else if (cell.getAttribute('tabindex') !== originalTabindex) {
-    cell.setAttribute('tabindex', originalTabindex)
-  }
+  unlockCell(cell)
+  entry.lockedCell = null
 }
 
 // ------------------------------------------------------------- skin shortcut
@@ -8225,6 +8429,28 @@ const SKIN_ROW_CSS = `
    here is a sibling selector: the pane is portalled next to the dialog mask. */
 [data-dmk-skin-row] { position: relative; }
 [data-dmk-skin-row]:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, #5b8cff); outline-offset: -2px; }
+[data-dmk-team-row] { position: relative; }
+[data-dmk-team-row] { cursor: default; }
+[data-dmk-team-row]:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, #5b8cff); outline-offset: -2px; }
+[data-dmk-team-row][aria-disabled="true"] { opacity: .6; cursor: default; }
+/* 团队协作那一行右边的左右开关：轨道 + 圆钮，尺寸贴着宿主自己的 Switch。 */
+.dmk-team-switch {
+  display: inline-flex; align-items: center; flex: none;
+  width: 28px; height: 16px; padding: 2px; box-sizing: border-box;
+  border-radius: 999px;
+  cursor: pointer;
+  background: var(--dsw-alias-border-l4, rgba(0, 0, 0, 0.16));
+  transition: background 140ms ease;
+}
+.dmk-team-switch:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary, #5b8cff); outline-offset: 2px; }
+.dmk-team-switch.is-on { background: var(--dsw-alias-state-business-primary, #5b8cff); }
+.dmk-team-switch__knob {
+  width: 12px; height: 12px; border-radius: 50%;
+  background: #fff;
+  transform: translateX(0);
+  transition: transform 140ms ease;
+}
+.dmk-team-switch.is-on .dmk-team-switch__knob { transform: translateX(12px); }
 `.trim()
 
 /** Trailing glyphs that are a hint, not the row's value. */
@@ -8259,6 +8485,7 @@ function textNodesInside(node) {
 /** Clone the model row into the skin row (same box, same chevron). */
 function buildSkinRow(entry) {
   const row = entry.model.cloneNode(true)
+  stripStateClasses(row)
   row.setAttribute(SKIN_ROW_ATTR, '')
   row.setAttribute('role', 'menuitem')
   row.setAttribute('tabindex', '-1')
@@ -8344,10 +8571,208 @@ function syncSkinRow(entry) {
 
 /** Re-paint every live row (skin switch, random roll, import, delete). */
 function refreshSkinRows() {
-  for (const entry of arranged.values()) {
+  for (const [surface, entry] of arranged.entries()) {
     if (entry.parent.isConnected !== true) continue
+    // 当前显示的是模型子菜单时不能把皮肤行补回去：根面板那两行只属于根面板。
+    if (surface.querySelector(MENU_SELECTOR) !== null) continue
     syncSkinRow(entry)
   }
+}
+
+// ------------------------------------------------- 智能体团队协作：直接切换
+// 0.3.0 起 Team 插件把这一行渲染成 button[data-model-menu-pane="agent-team"]，
+// 点开是 detail 面板、开关在面板里。这里把那一行藏起来，自己渲染一行：标题在左、
+// 左右开关在右，**只有开关能点**，整行不再进二级菜单，开关直接调
+// remote.agentTeams.setEnabled。拿不到服务 / 投影 / 会话时才整行退回宿主原生。
+const TEAM_ROW_ATTR = 'data-dmk-team-row'
+const TEAM_PANE_KEY = 'agent-team'
+const boundTeamRows = new WeakSet()
+const teamRowParts = new WeakMap()
+const teamRowOwner = new WeakMap()
+let teamPending = false
+let teamBlocked = false
+let teamDshRow = null
+
+function teamApi() {
+  // 每次都重新解析：服务可能中途被宿主注销，缓存住会一直用一个死句柄。
+  const remote = service('remote.agentTeams')
+  if (remote === null || typeof remote.setEnabled !== 'function') return null
+  const sessions = service('sessions')
+  if (sessions === null || sessions.list === undefined || typeof sessions.list.getSnapshot !== 'function') return null
+  const sessionId = mainSessionId()
+  if (sessionId === null) return null
+  return { remote, sessions, sessionId }
+}
+
+/** 当前团队模式。读不到就返回 null（整行退回宿主原生）。 */
+function readTeamState(api) {
+  try {
+    const snapshot = api.sessions.list.getSnapshot()
+    const bySession = snapshot === null || snapshot === undefined ? null : snapshot.projectionsBySession
+    const values = bySession === null || bySession === undefined ? null : bySession[api.sessionId]?.values
+    if (values === null || values === undefined) return null
+    const mode = values.agentTeam
+    if (mode === null || mode === undefined || typeof mode.enabled !== 'boolean') return null
+    return { enabled: mode.enabled }
+  } catch {
+    return null
+  }
+}
+
+/** 宿主那一行现在的标题与状态文案（跟随宿主自己的 i18n，不自己造词）。 */
+function teamRowTexts(dshRow) {
+  const texts = textNodesInside(dshRow)
+  if (texts.length === 0) return null
+  return {
+    label: texts[0].nodeValue.trim(),
+    state: texts.length > 1 ? texts[texts.length - 1].nodeValue.trim() : '',
+  }
+}
+
+function buildTeamRow(dshRow) {
+  // 克隆宿主那一行本身（不是模型行）：它的结构正好是「标题 + 状态 + 箭头」，
+  // 不会带进模型行里渲染模型名用的那几层文字节点。cloneNode 不复制 React 的
+  // fiber 属性，所以宿主自己的 onClick 不会跟着过来。
+  const row = dshRow.cloneNode(true)
+  stripStateClasses(row)
+  row.setAttribute(TEAM_ROW_ATTR, '')
+  row.setAttribute('role', 'menuitem')
+  row.setAttribute('tabindex', '-1')
+  for (const name of ['id', 'aria-controls', 'aria-expanded', 'aria-checked', 'aria-selected',
+    'aria-current', 'aria-activedescendant', 'data-state', 'data-highlighted', 'data-open',
+    PANE_ROW_ATTR]) {
+    row.removeAttribute(name)
+  }
+  // 这一行是开关，不是入口：去掉「还有下一层」的箭头。
+  for (const glyph of Array.from(row.querySelectorAll('svg, img'))) glyph.remove()
+  const texts = textNodesInside(row)
+  if (texts.length < 2) return null
+  const label = texts[0]
+  const stateNode = texts[texts.length - 1]
+  // 状态文字换成真正的左右开关：宿主那一行仍然保留原样，我们只是不再显示文字。
+  const host = stateNode.parentElement
+  stateNode.nodeValue = ''
+  const sw = document.createElement('span')
+  sw.className = 'dmk-team-switch'
+  sw.setAttribute('role', 'switch')
+  // 开关自己可聚焦：整行不是入口，键盘用户也要能只切这个开关。
+  sw.setAttribute('tabindex', '0')
+  const knob = document.createElement('span')
+  knob.className = 'dmk-team-switch__knob'
+  sw.appendChild(knob)
+  if (host !== null) host.appendChild(sw)
+  else row.appendChild(sw)
+  teamRowParts.set(row, { label, sw })
+  return row
+}
+
+function paintTeamRow(row, dshRow, enabled) {
+  const parts = teamRowParts.get(row)
+  if (parts === undefined) return
+  const texts = teamRowTexts(dshRow)
+  const label = texts === null ? '' : texts.label
+  if (parts.label.nodeValue !== label) parts.label.nodeValue = label
+  const checked = enabled === true ? 'true' : 'false'
+  if (parts.sw.getAttribute('aria-checked') !== checked) parts.sw.setAttribute('aria-checked', checked)
+  parts.sw.classList.toggle('is-on', enabled === true && !teamPending)
+  const state = texts === null ? '' : texts.state
+  const aria = label + ' ' + state + '，点击切换'
+  if (row.getAttribute('aria-label') !== aria) row.setAttribute('aria-label', aria)
+  const disabled = teamPending ? 'true' : 'false'
+  if (row.getAttribute('aria-disabled') !== disabled) row.setAttribute('aria-disabled', disabled)
+}
+
+function restoreTeamRow(parent, row) {
+  const dshRow = parent.querySelector('[' + PANE_ROW_ATTR + '="' + TEAM_PANE_KEY + '"]')
+  if (dshRow !== null) dshRow.style.display = ''
+  if (row !== null && row !== undefined) row.remove()
+}
+
+async function toggleTeamMode(row) {
+  if (teamPending) return
+  // 每次重排都会换一个 entry 对象，所以按行反查它的父节点，不闭包捕获。
+  const parent = teamRowOwner.get(row)
+  if (parent === undefined || parent.isConnected !== true) return
+  const dshRow = parent.querySelector('[' + PANE_ROW_ATTR + '="' + TEAM_PANE_KEY + '"]')
+  const api = teamApi()
+  const state = api === null ? null : readTeamState(api)
+  if (api === null || state === null) {
+    restoreTeamRow(parent, row)
+    return
+  }
+  const next = !state.enabled
+  // 只切换，不进二级菜单：宿主那套「关闭前确认」是在它的 detail 面板里做的，
+  // 而这一行的入口已经被这个开关取代，所以直接落值。（关闭团队协作不会删任务记录，
+  // 宿主那个对话框只是说明性的。）
+  teamPending = true
+  paintTeamRow(row, dshRow, state.enabled)
+  try {
+    const response = await api.remote.setEnabled(api.sessionId, next)
+    if (response === null || response === undefined || response.ok !== true) {
+      throw new Error('agentTeams.setEnabled rejected')
+    }
+  } catch {
+    // 失败就彻底退回宿主原生那一行，让用户还能用它的面板重试。
+    teamBlocked = true
+  } finally {
+    teamPending = false
+  }
+  // 宿主的投影回来之后它那一行会重画；这里主动再排一次，别等下一次突变。
+  try { scan() } catch { /* 重排失败由保险丝记账，不影响这一行 */ }
+}
+
+function bindTeamRow(row) {
+  if (boundTeamRows.has(row)) return
+  boundTeamRows.add(row)
+  // 整行只负责「别让点击漏到选择器外面去」；真正能点的只有右边那个开关。
+  row.addEventListener('pointerdown', (event) => { event.stopPropagation() })
+  row.addEventListener('mousedown', (event) => {
+    event.preventDefault()
+    event.stopPropagation()
+  })
+  const parts = teamRowParts.get(row)
+  const sw = parts === undefined ? null : parts.sw
+  if (sw === null) return
+  sw.addEventListener('click', (event) => {
+    event.preventDefault()
+    event.stopPropagation()
+    void toggleTeamMode(row)
+  })
+}
+
+/** 保持恰好一行：宿主那行藏起来，我们这行直接切换。 */
+function syncTeamRow(entry) {
+  const parent = entry.parent
+  const dshRow = parent.querySelector('[' + PANE_ROW_ATTR + '="' + TEAM_PANE_KEY + '"]')
+  // 宿主重新渲染出新的行元素 = 一次全新的机会：之前因为失败而封掉的开关解封。
+  if (dshRow !== teamDshRow) {
+    teamDshRow = dshRow
+    teamBlocked = false
+  }
+  let row = entry.teamRow
+  if (row !== null && row !== undefined && row.parentElement !== parent) row = null
+  const api = dshRow === null || teamBlocked ? null : teamApi()
+  const state = api === null ? null : readTeamState(api)
+  // 服务 / 投影拿不到时整行退回宿主原生：开关不能画在一个读不到状态的地方。
+  if (dshRow === null || teamBlocked || state === null) {
+    restoreTeamRow(parent, row)
+    entry.teamRow = null
+    return
+  }
+  if (row === null) {
+    row = buildTeamRow(dshRow)
+    if (row === null) {
+      dshRow.style.display = ''
+      return
+    }
+    bindTeamRow(row)
+    entry.teamRow = row
+  }
+  teamRowOwner.set(row, parent)
+  if (row.parentElement !== parent) parent.appendChild(row)
+  row.style.order = ROOT_ORDER.rest
+  dshRow.style.display = 'none'
+  paintTeamRow(row, dshRow, state.enabled)
 }
 
 // -------------------------------------------------------------- skin sub-menu
@@ -8437,6 +8862,11 @@ const SKIN_MENU_CSS = `
 [data-dmk-deck-surface][data-dmk-deck-surface] > * {
   min-width: 0 !important;
 }
+/* 我们克隆出来的行带着宿主的 .modelOption，而宿主那条 hover 规则恰好把它排除在外
+   （.option:not(.modelOption):hover），所以这几行的 hover / 键盘聚焦填充必须自己给。
+   否则它们只有克隆瞬间继承来的 .optionActive —— 那个会一直填着，鼠标移开也不退。 */
+[data-dmk-deck="row"]:hover:not(:disabled),
+[data-dmk-deck="row"]:focus-visible { background: var(--dsw-alias-interactive-bg-hover); }
 [${SKIN_MENU_ATTR}="open"],
 [data-dmk-deck-surface],
 [data-menu-material]:has([${SKIN_VIEW_ATTR}]),
@@ -10518,11 +10948,38 @@ function syncEffort(surface) {
    `width:240px !important`，正是「面板拉不宽」的第二只手；留着它，本轮的加宽
    会被它每 700ms 打回 240。 */
 
+/** 把只属于根面板的两行从当前面板里撤掉（皮肤行 + 团队协作开关行）。
+ *  根面板和模型面板共用同一个内容容器，宿主换面板时不会替我们摘掉 append 进去的
+ *  节点，所以每次看到内层有 [role=menu]（模型列表）都要主动清一次。
+ *  直接扫 DOM 而不是只信 `arranged`：万一面板元素换过，map 里的 entry 早就不指向
+ *  留在屏幕上的那两行了。 */
+function dropRootOnlyRows(surface) {
+  for (const row of Array.from(
+    surface.querySelectorAll('[' + SKIN_ROW_ATTR + '], [' + TEAM_ROW_ATTR + ']'),
+  )) row.remove()
+  // 皮肤子页同样只属于根面板：开着的时候切到模型子菜单，它不能跟过去。
+  for (const view of Array.from(skinViews.values())) {
+    if (surface.contains(view.parent)) closeSkinView(view.parent)
+  }
+  const entry = arranged.get(surface)
+  if (entry !== undefined) {
+    entry.skinRow = null
+    entry.teamRow = null
+  }
+  // 宿主那行团队协作我们之前藏过；模型面板里它本来就不存在，但万一宿主把它
+  // 渲染在这里，也得还回去，不能留一个看不见的入口。
+  const dshRow = surface.querySelector('[' + PANE_ROW_ATTR + '="' + TEAM_PANE_KEY + '"]')
+  if (dshRow !== null && dshRow.style.display === 'none') dshRow.style.display = ''
+}
+
 function ensureSurface(surface) {
   const menu = surface.querySelector(MENU_SELECTOR)
   // No inner menu: this is the root or effort pane, which `arrangeRootPane`
   // owns. Detaching here would fight that function on every scan.
   if (menu === null) return false
+  // 模型子菜单里不该有根面板那两行（皮肤行、团队协作开关）：它们是我们 append 到
+  // 同一个内容容器里的，宿主换成模型面板时不会替我们撤掉，不清就会跟着漏进去。
+  dropRootOnlyRows(surface)
   // The switch covers the whole feature, not just the rail: with it off the
   // model list has to be DSH's own flat list again, exactly as if this module
   // were not installed. Undo any grouping before anything else looks at it.
@@ -10538,7 +10995,12 @@ function ensureSurface(surface) {
   // A model list is on screen, so a rail left over from the root pane would
   // float above it.
   detachRail(surface)
-  const groups = groupChildren(menu)
+  const allGroups = groupChildren(menu)
+  // 开了「隐藏自动发现的模型组」时，这些组不进折叠：既不建标题行，也不在
+  // layout() 里被显示出来（显示与否由 applyDiscoveredGroups 单独管）。
+  const groups = hideDiscoveredGroups()
+    ? allGroups.filter((group) => !isDiscoveredGroup(group, discoveredGroupNames()))
+    : allGroups
 
   const input = surface.querySelector(SEARCH_SELECTOR)
   const query = input !== null && typeof input.value === 'string' ? input.value.trim() : ''
@@ -10550,7 +11012,12 @@ function ensureSurface(surface) {
     return true
   }
 
-  const template = groups[0].querySelector(ROW_SELECTOR)
+  // 模板行优先挑一条「中性」的：既不是当前选中的模型，也没被鼠标指着。带状态的那条
+  // 克隆出来会带着宿主的高亮填充色（stripStateClasses 只是兜底）。
+  const rows = Array.from(menu.querySelectorAll(ROW_SELECTOR))
+  const template = rows.find(
+    (row) => row.getAttribute('aria-checked') !== 'true' && !row.hasAttribute('data-highlighted'),
+  ) ?? rows[0] ?? null
   if (template === null) return true
 
   let state = states.get(menu)
@@ -10664,6 +11131,8 @@ function scan() {
   }
   for (const surface of document.querySelectorAll(SURFACE_SELECTOR)) {
     try {
+      // 先把「隐藏自动发现的模型组」落到 DOM 上：它独立于折叠，关掉合并也生效。
+      applyDiscoveredGroups(surface)
       if (!ensureSurface(surface)) {
         arrangeRootPane(surface)
         if (skinState.enabled !== true) continue
@@ -10769,6 +11238,10 @@ function start() {
   motion.setAttribute(MARK, 'style')
   motion.textContent = `${MOTION_CSS}\n${EFFORT_CSS}\n${SKIN_PACK_CSS}\n${SKIN_PACK2_CSS}\n${SKIN_PACK3_CSS}\n${SKIN_PACK4_CSS}\n${LOCK_CSS}\n${BUSY_CSS}\n${SOLID_CSS}\n${SETTINGS_CSS}\n${SKIN_LAYOUT_CSS}\n${FUSE_CSS}\n${TABS_CSS}\n${SKIN_ROW_CSS}\n${SKIN_MENU_CSS}\n${GROOVE_CSS}`
   document.head.appendChild(motion)
+
+  // 记住的「隐藏新会话按钮」要在启动时就落地：设置页可能一直不打开，
+  // 而用户勾过的选择必须从下一次启动起就生效。
+  applyHideNewSession()
 
   // Any uncaught error carrying this module's URL is ours: count it, because the
   // next few seconds decide whether we keep touching the DOM at all.
@@ -10907,6 +11380,9 @@ function start() {
       liveRaf = 0
     }
     motion.remove()
+    // 卸载时把按钮还回去：这条 CSS 改的是宿主侧栏，不能留在页面上。
+    const hideNewSessionStyle = document.querySelector('style[data-dmk-hide-new-session]')
+    if (hideNewSessionStyle !== null) hideNewSessionStyle.remove()
     if (window.__dmkDeck !== undefined) delete window.__dmkDeck
   }
 }
@@ -12121,6 +12597,30 @@ function makeSettingsSection(React) {
           }
         }
 
+        const hideNewOpt = root.querySelector('.dmk-opt[data-opt="hide-new-session"]')
+        if (hideNewOpt !== null) {
+          const check = hideNewOpt.querySelector('.dmk-check')
+          hideNewOpt.classList.toggle('is-off', !state.enabled)
+          if (check !== null) {
+            check.setAttribute('aria-checked', state.hideNewSession ? 'true' : 'false')
+            check.disabled = !state.enabled
+          }
+          const optState = hideNewOpt.querySelector('.dmk-opt__state')
+          if (optState !== null) optState.textContent = state.hideNewSession ? '已开启' : '已关闭'
+        }
+
+        const hideDiscoveredOpt = root.querySelector('.dmk-opt[data-opt="hide-discovered"]')
+        if (hideDiscoveredOpt !== null) {
+          const check = hideDiscoveredOpt.querySelector('.dmk-check')
+          hideDiscoveredOpt.classList.toggle('is-off', !state.enabled)
+          if (check !== null) {
+            check.setAttribute('aria-checked', state.hideDiscovered ? 'true' : 'false')
+            check.disabled = !state.enabled
+          }
+          const optState = hideDiscoveredOpt.querySelector('.dmk-opt__state')
+          if (optState !== null) optState.textContent = state.hideDiscovered ? '已开启' : '已关闭'
+        }
+
         // 危险区域：只有 DSH 真的把 defaultPreset 报成 danger-full-access 且记忆
         // 也是本版本写的，才算「已开启」；否则一律显示关闭。
         syncFullAccessRow()
@@ -13064,29 +13564,8 @@ function makeSettingsSection(React) {
       // Only the skin panel holds live rails; import, about and credits are static.
       const tabs = Array.from(root.querySelectorAll('.dmk-settings__tab'))
       const panels = Array.from(root.querySelectorAll('.dmk-settings__panel'))
-      // 静底（见 .dmk-calm-host）：把类挂到包住这一页的宿主对话框上，标题栏与内容区同底色。
-      // 逐层往上找，碰到整屏遮罩或 body 就停手 —— 整屏遮罩一压会把整个应用都压暗。
-      let calmHost = root
-      const calmViewport = { w: window.innerWidth, h: window.innerHeight }
-      // 先沿祖先链一路量到底（纯读，中途不写任何东西），再决定停在哪一层。
-      // 原来是「量一层 → 判一层」，判完才 add class；写夹在读之间会逼出强制布局。
-      const calmChain = []
-      for (let el = root.parentElement; el !== null && el !== document.body; el = el.parentElement) {
-        const rect = el.getBoundingClientRect()
-        calmChain.push({ el, full: rect.width >= calmViewport.w * 0.92 && rect.height >= calmViewport.h * 0.92 })
-      }
-      for (const item of calmChain) {
-        if (item.full) break
-        calmHost = item.el
-      }
-      calmHost.classList.add('dmk-calm-host')
-      // 面板自己不再单独铺底（见 .dmk-calm-pane），否则标题文字上方会留下一道色阶。
-      let calmPane = null
-      for (let el = root.parentElement; el !== null; el = el.parentElement) {
-        const overflowY = window.getComputedStyle(el).overflowY
-        if (overflowY === 'auto' || overflowY === 'scroll') { calmPane = el; break }
-      }
-      if (calmPane !== null && calmPane !== calmHost) calmPane.classList.add('dmk-calm-pane')
+      // 底色不再由插件接管：以前这里会给宿主对话框挂 .dmk-calm-host / .dmk-calm-pane，
+      // 把这一页压得比官方设置页暗一档。现在这一页和官方设置页共用宿主自己的表面。
       const showTab = (id) => {
         closeCatMenu()
         for (const tab of tabs) {
@@ -13272,8 +13751,6 @@ function makeSettingsSection(React) {
         impMenu = null
         for (const off of importBindings) off()
         importBindings.length = 0
-        calmHost.classList.remove('dmk-calm-host')
-        if (calmPane !== null) calmPane.classList.remove('dmk-calm-pane')
         if (importResizeObserver !== null) importResizeObserver.disconnect()
         window.removeEventListener('resize', scheduleImportFit)
         unlockImportHost()
@@ -13649,8 +14126,70 @@ function makeSettingsSection(React) {
           }, '重启'),
           h('span', { className: 'dmk-opt__state' }, getSkinState().restart ? '已开启' : '已关闭')
         ),
+        h('div', {
+          className: 'dmk-opt dmk-opt--hide-new',
+          'data-opt': 'hide-new-session',
+          // 整行都能点；点在勾选框本身上时交给它自己的 handler，别切两次。
+          onClick: (event) => {
+            if (event.target instanceof Element && event.target.closest('.dmk-check') !== null) return
+            const state = getSkinState()
+            if (!state.enabled) return
+            updateSkinState({ hideNewSession: !state.hideNewSession })
+          },
+        },
+          h('button', {
+            type: 'button', role: 'checkbox', className: 'dmk-check',
+            'aria-checked': getSkinState().hideNewSession ? 'true' : 'false',
+            'aria-label': '隐藏新会话按钮',
+            onClick: () => {
+              const state = getSkinState()
+              // 总开关关着时这一项不生效：勾选框本身是禁用的，这里再挡一次。
+              if (!state.enabled) return
+              updateSkinState({ hideNewSession: !state.hideNewSession })
+            },
+          }, h('span', { className: 'dmk-check__mark', 'aria-hidden': 'true' })),
+          h('div', { className: 'dmk-opt__text' },
+            h('span', { className: 'dmk-opt__name' },
+              '隐藏新会话按钮',
+              h('span', { className: 'dmk-opt__tag' }, '默认关闭')
+            ),
+            h('span', { className: 'dmk-opt__desc' },
+              '把左侧栏的「新会话」按钮藏起来（注入 CSS，不改 DSH 源码）；关掉后立刻恢复。')
+          ),
+          h('span', { className: 'dmk-opt__state' }, getSkinState().hideNewSession ? '已开启' : '已关闭')
+        ),
+        h('div', {
+          className: 'dmk-opt dmk-opt--hide-new',
+          'data-opt': 'hide-discovered',
+          onClick: (event) => {
+            if (event.target instanceof Element && event.target.closest('.dmk-check') !== null) return
+            const state = getSkinState()
+            if (!state.enabled) return
+            updateSkinState({ hideDiscovered: !state.hideDiscovered })
+          },
+        },
+          h('button', {
+            type: 'button', role: 'checkbox', className: 'dmk-check',
+            'aria-checked': getSkinState().hideDiscovered ? 'true' : 'false',
+            'aria-label': '隐藏自动发现的模型组',
+            onClick: () => {
+              const state = getSkinState()
+              if (!state.enabled) return
+              updateSkinState({ hideDiscovered: !state.hideDiscovered })
+            },
+          }, h('span', { className: 'dmk-check__mark', 'aria-hidden': 'true' })),
+          h('div', { className: 'dmk-opt__text' },
+            h('span', { className: 'dmk-opt__name' },
+              '隐藏自动发现的模型组',
+              h('span', { className: 'dmk-opt__tag' }, '默认关闭')
+            ),
+            h('span', { className: 'dmk-opt__desc' },
+              '把别的插件自动发现出来的模型组（名称带「(modlens vision)」那几组）从模型菜单里整组藏起来；只是不显示，路由照旧注册。')
+          ),
+          h('span', { className: 'dmk-opt__state' }, getSkinState().hideDiscovered ? '已开启' : '已关闭')
+        ),
         h('p', { className: 'dmk-settings__note' },
-          '「合并模型」「重启 DSH」的记忆单独保存，但受顶部总开关控制：总开关关掉时它们变灰、点不动，也不会改写记忆。'),
+          '「合并模型」「重启 DSH」「隐藏新会话按钮」「隐藏自动发现的模型组」的记忆单独保存，但受顶部总开关控制：总开关关掉时它们变灰、点不动，也不会改写记忆。'),
         h('div', { className: 'dmk-danger-zone', 'data-zone': 'danger' },
           h('div', { className: 'dmk-danger-zone__title' }, '危险区域'),
           h('div', {

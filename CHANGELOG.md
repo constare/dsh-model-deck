@@ -1,5 +1,106 @@
 # Changelog · dsh-model-deck
 
+## 0.0.102 — 版本范围收紧到 DSH 0.3.0-rc.1 起
+
+把 `engines.dsh` 的下界从 0.2.2 抬到 0.3.0-rc.1：这一版的 0.3.0 兼容改动（团队协作开关、模型子菜单不再漏出根面板那两行、克隆行不再继承宿主高亮）都建立在 0.3.0 的 DOM 结构上，0.2.x 上跑不了。**除此之外行为零改动**——皮肤、滑轨、折叠、导入、随机、危险区域、设置项、locale、`index.js`、`cordis.patch.yml`、市场素材（头像 / 简介 / 4 张附图）与 0.0.101 逐字节相同。
+
+### 改了什么
+
+- **`package.json`**：`version` → `0.0.102`；`engines.dsh` 从 `>=0.2.2-0 <0.4.0` 改成 `>=0.3.0-rc.1 <0.4.0`。
+- **`client.js`**：`CLIENT_BUILD` → `'0.0.102'`（设置页「关于作者」的版本号读的是这个写死的常量，必须和 `package.json` 的 `version` 一致）。
+
+### 版本范围的实际含义（node-semver）
+
+- 当前 DSH `0.3.0-rc.1` 正好落在下界 ✓；`0.3.0` / `0.3.x` 正式版 ✓。
+- `0.4.0-rc.1` 这类 **0.4.0 预发布进不来**：带预发布标签的版本只有在「同一个 [主,次,补] 元组上至少有一个比较符也带预发布」时才允许满足区间，而 `<0.4.0` 那个比较符不带预发布。
+- 同理 `0.3.1-rc.1` 这种「非 0.3.0 元组的预发布」也不匹配（区间里只有 `>=0.3.0-rc.1` 带预发布标签）。这是 npm 的既有行为，不是这个区间写错了。
+
+### 验证
+
+- `v195-client-build-drift-check-20261213.mjs` → `OK: CLIENT_BUILD = package.json version = 0.0.102`。
+- 清单自检（`v203-manifest-integrity.py`）：`icon` / `main` / 全部 `exports` / 4 张截图 / `files` 每一项共 22 条路径全部存在，缺失 0；头像规则（包内相对路径 / `.png` / 42,860 B ≤ 256 KiB）通过。
+- `node --check client.js`、`node --check index.js` 均 exit 0；secret-scan HIGH 0 / LOW 0。
+- 复刻台回归（直读 live `client.js`）：0.3.0 面板兼容、团队协作开关（点标题无反应 / 点开关才切 / 宿主行始终没被点到）、模型子菜单不再有根面板那两行、隐藏自动发现的模型组、设置页不再接管宿主底色、拖拽 / 键盘 / 切肤 / 主题 6 步、24 款皮肤全扫 —— 全部通过，`__errors` / `__warns` 均为空。
+
+## 0.0.101 — 「其他设置」新增「隐藏新会话按钮」+ 适配 DSH 0.3.0
+
+把原先单独装的本地插件 `dsh-hide-new-session`（0.1.0）并进本插件：设置页「其他设置」多一行开关，勾上就用一条注入 CSS 把左侧栏的「新会话」按钮藏起来，不用再装第二个插件。同时修掉 DSH 0.3.0-rc.1 上暴露出来的两处兼容问题。**皮肤、模型菜单折叠、滑轨、导入、随机、危险区域、`index.js`、`cordis.patch.yml`、`icon.svg`、`locale/`、`skins/`、`assets/`、`screenshots.json` 全部不变。**
+
+### 改了什么
+
+- **`client.js`**：
+  - `SKIN_STORAGE` 新增 `hideNewSession`（`dsh-model-deck:hide-new-session`），默认**关闭**、跨插件升级保留；`readSkinState()` / `getSkinState()` / `persistSkinState()` / `updateSkinState()` 带上这一项。
+  - 新增 `applyHideNewSession()`：按「总开关 && 本项」挂上 / 摘掉页面级的 `style[data-dmk-hide-new-session]`，内容是 `button[class*="newSession"] { display: none !important; }`。`start()` 里落地一次（设置页一直不打开也生效），卸载时摘掉；总开关关掉或保险丝熔断时立刻把按钮还回去，只读状态、不改记忆。
+  - 「其他设置」新增一行 `data-opt="hide-new-session"`（勾选框 + 标题「隐藏新会话按钮」+「默认关闭」标签 + 说明 + 状态字），`sync()` 跟着刷新勾选态 / 禁用态 / 状态字；下面那句说明补上这一项。
+  - 新增一条 CSS 规则 `.dmk-opt--hide-new { margin-top: 8px; }`，与「重启 DSH」那行同间距。
+  - **DSH 0.3.0 兼容①**：根面板取「模型 / 推理等级」时不再按位置拿前两个 `button[role="menuitem"]`。0.3.0 起根面板还会渲染别的插件通过 `conversation.input.model.options` 注入的行（`data-model-menu-pane`，例如「智能体团队协作」），它们同样是 menuitem；推理等级那一行不在时（模型没有推理档位）它们会被当成推理等级锁死，点不开自己的二级面板。现在这类行被排除，并且每次重排都会扫一遍面板、把不属于当前推理等级行的锁全部撤掉（升级前留下的脏锁也会被清）。
+  - **DSH 0.3.0 兼容②**：`HEADING_SELECTOR` 从 `[class*="_heading_"]` 改成 `[data-menu-group-heading], [class*="_heading_"]`。0.3.0 的提供方标题类名变成 `<hash>_heading`（不再带尾部下划线），旧选择器一个都匹配不到，展开某个提供方时原生标题不会被隐藏，会和置顶的折叠条重名。
+  - **DSH 0.3.0 兼容③**：「智能体团队协作」那一行换成「标题 + 左右开关」，**只有开关能点**。0.3.0 起 Team 插件把它渲染成 `button[data-model-menu-pane="agent-team"]`，点开是 detail 面板、开关在面板里。现在插件把宿主那一行藏起来、自己渲染一行：左边标题、右边一个真正的左右开关（`role="switch"`、可聚焦、轨道 + 圆钮，去掉「还有下一层」的箭头），整行不再进二级菜单——点标题什么都不发生，开关直接调 `remote.agentTeams.setEnabled`（关闭也不再退回宿主面板 / 它的确认框）。拿不到服务 / 投影 / 会话或调用失败时，才整行退回宿主原生。
+  - **新开关「隐藏自动发现的模型组」**（`dsh-model-deck:hide-discovered-groups`，默认关闭）：把别的插件自动发现出来的模型组从模型菜单里整组藏起来。判据两条——显示名带 `(modlens vision)`，或目录里那组的 provider id 符合 modlens 自己的约定（`modlens-<上游>` / `deepseek-modlens`）。只是不显示：路由照旧注册、照旧能跑；折叠里不给它们建标题行，DOM 上整组 `display: none`；开关一关立刻还原。这一项独立于「合并模型」，关掉合并时也生效。
+  - **模型子菜单里不再出现「皮肤」行和「智能体团队协作」开关**。根面板和模型面板共用同一个面板元素（`MenuSurface`），宿主换面板时不会替我们摘掉 append 进内容容器的节点，所以那两行会跟着漏进模型子菜单。现在只要面板里出现了内层 `[role="menu"]`（模型列表），就先把这俩行摘掉、同时关掉可能开着的皮肤子页；不是根面板（推理等级 / 插件自己的 detail 面板）时同样处理。切回根面板时两行会照常重建。
+  - **修掉「鼠标移开后按钮仍然填着」的残留高亮**（两处）：
+    1. 我们克隆出来的行会继承模板行的**状态类**。宿主给「当前高亮行」的是 `.optionActive`（CSS 里就是那块填充色），克隆那一刻模板行正好被鼠标指着，这几行就会一直填着、移开也不退 —— 它们没有宿主的 `onMouseMove`，宿主那边的高亮索引永远不会跟着挪走。现在克隆时剥掉状态类，并且优先挑一条「中性」行当模板（既不是当前选中的模型、也没被指着）。
+    2. 指针落到我们自己的一行上时，把宿主那边「最后被指着的模型行」的残留高亮（`data-highlighted` + `.optionActive`）摘掉。摘的是纯视觉标记，宿主行为不看它。
+    - 另外补了 `[data-dmk-deck="row"]` 自己的 hover / `:focus-visible` 填充：宿主那条 hover 规则是 `.option:not(.modelOption):hover`，而我们的行带着 `.modelOption`，本来根本吃不到 hover 填充。
+  - **插件市场头像换成设置页那个头像**：`package.json` 的 `icon` 从 `./icon.svg` 改成 `./assets/avatar.png`。DSH 的图标加载器只认 `.svg / .png / .jpg / .jpeg / .webp`（其它扩展名直接抛错）、必须是包内相对路径、原始字节 ≤ 256 KiB，所以 GIF 不能用。新生成的 `assets/avatar.png`（160×160，42,860 B）取的是设置页那张 GIF 的第 1 帧，按设置页的显示方式（`object-fit: cover`）居中裁成正方形。`exports["./icon"]` 一并指向这张 PNG，`files` 里的 `icon.svg` 去掉，**旧的 `icon.svg` 已删除**。
+    - `assets/icon-180.png` **内容换成同一张新头像**（重采样到 180×180，56,505 B），文件名不变：市场不显示它，但 awesome-dsh-plugin PR #22219 的条目 `icon` 指向它的 GitHub raw 链接，这样那个 PR 的图标继续有效、并且也换成新头像。
+  - **插件市场简介与附图**按 `04-dsh-model-deck  最终介绍.md` 更新：
+    - 简介：`locale/zh.json` 的 `meta.description` 换成 md 里那句「一句话介绍」，**逐字符一致**（70 字）。`locale/en.json` 与 `package.json` 的 `description` 同步换成同一句的英文版。
+    - 附图：`screenshots.json` 从 7 张改成 md 里的 4 张 —— `assets/readme/skins.png`（四款皮肤对照）、`assets/screenshots/shot-effort-slider.png`（推理等级滑轨）、`assets/screenshots/shot-skin-menu.png`（皮肤子菜单）、`assets/screenshots/shot-other-settings.png`（其他设置页）。后三张从 Obsidian 库拷进包内，合计 868,885 B。
+    - **旧的 7 张截图（`01-model-groups.png` … `07-skins-light.png`）已删除**，README 里「插件市场展示的 7 张截图」改成 4 张。
+  - **设置页底色改回和官方一致**。以前插件给包住这一页的宿主对话框压了一层 76% 的暗底（`.dmk-calm-host`）并把面板底色清成透明（`.dmk-calm-pane`），结果「滑块设置」这一页比官方设置页暗一档——实测我们 `#1f1f1f`、官方 `#2c2c2e`（`--dsw-alias-bg-layer-2`）。现在这两条规则和挂类逻辑整体删掉，底色完全交给宿主：这一页和官方设置页用同一套宿主表面（暗色 / 亮色都跟着宿主走）。
+  - **关于作者页的爱发电地址**换成 `https://afdian.com/a/constare`（原 `https://afdian.com/a/cvxcvvvcx1`）。只有 `AFDIAN_URL` 一处常量，页面文案与样式不变。
+  - **关于作者页的版本号**跟着包版本走：`CLIENT_BUILD` 从 `'0.0.91'` 改成 `'0.0.101'`。设置页显示的版本号读的是这个写死的常量（浏览器 bundle 读不到 `package.json`），之前它停在 0.0.91 没跟着走，所以页面一直显示旧版本。已加 `v195-client-build-drift-check-20261213.mjs` 复核两者一致，不一致就 exit 1。
+    - 顺带影响两处安全机制，都是「新 build 该有的行为」：保险丝记录里的 build 对不上 → 旧熔断作废、给一次新的尝试（试用期内容错更低）；「新会话默认完全权限」如果开着且记录里的 build 对不上 → 升级后自动关掉并恢复原默认权限（这条本来在关于作者页就写着「升级插件后会自动关闭」）。
+- **`package.json`**：`version` → 0.0.101；`engines.dsh` → `>=0.2.2-0 <0.4.0`（0.3.0 正式版与 0.3.x 预发布都放行）。
+
+### 说明
+
+- 选择器与本地插件保持一致：宿主的类名带构建哈希前缀（0.2.x 是 `_2H3hWW_newSession`，0.3.0-rc.1 是 `wtg9ga_newSession`），每次升级都会变，所以只匹配稳定的 `newSession` 后缀，并且**只认 `<button>`**——同一模块里的 `newSessionRow` / `newSessionLabel` / `newSessionShortcut` 挂在 div / span 上，不会被误伤。
+- 非 macOS 上左上角的品牌图标也能新建会话，它是另一个元素（`brand`），按原插件的取舍保持可见。
+- 这一项和「合并模型」「重启 DSH」一样受顶部总开关控制：总开关关掉时这一行变灰、点不动，按钮立刻回来，但记忆不改写。
+- 并进来之后，本地插件 `dsh-hide-new-session` 可以停用或删除（它当前就是停用状态）。
+
+### 验证
+
+- `node --check client.js`、`node --check index.js` 均 exit 0。
+- 复刻台（`v135-drag-bench`，`<script src>` 直读 live `client.js`，挂的是插件真正的设置页）实测，页面里另放一个假的侧栏结构（`button._abc_newSession` + 兄弟 `span._abc_newSessionLabel` / `span._abc_newSessionShortcut`）：
+  - 默认关闭：`style` 不存在、`localStorage` 为 `0`、按钮 `display: inline-block`。
+  - 勾选：`style` 立刻出现、按钮 `display: none`、两个兄弟 `span` 仍是 `inline`（没被误伤）、`localStorage` 变 `1`、状态字「已开启」。
+  - 取消勾选：`style` 立刻摘掉、按钮回来、`localStorage` 变 `0`。
+  - 勾选后关总开关：按钮立刻回来、这一行变灰且勾选框禁用、`localStorage` 仍是 `1`（记忆没被改写）；再打开总开关按钮重新隐藏。
+  - `__errors` / `__warns` 均为空。
+- 0.3.0 形状的面板回归（把 portal 换成带 `data-model-menu-pane` 的根面板 / 带 `data-menu-group-heading` 的模型面板）：
+  - 有推理等级：模型 `order 20`、推理等级被锁且 `order 40`、插件面板行**没有锁**且 `order 10`，滑轨与皮肤行都在，面板行的 click 没被吞。
+  - 没有推理等级：不建滑轨、不建皮肤行，面板行与模型行都没有锁。
+  - 人为把面板行锁成旧版本的样子再让推理等级消失：锁被扫掉（`data-dmk-effort` / `aria-disabled` / `tabindex` 全部还原）。
+  - 模型面板：折叠行标题取到 `magpie` / `openai`；展开第一个提供方后它的原生标题 `display: none`、另一个提供方整组隐藏。
+- 团队协作开关行（注入假的 `remote.agentTeams` / `sessions`）：
+  - 常态：宿主那行 `display: none`；我们的行是「标题 + `role="switch"` 的左右开关」（开关 `tabindex=0`、`.is-on` 控制圆钮位置、整行没有箭头、整行 `cursor: default`、开关 `cursor: pointer`）。
+  - **点标题区域：什么都不发生** —— 不调 `setEnabled`，宿主那行也不会被点到。
+  - **点开关**：直接调 `setEnabled(sessionId, false)`，再点调 `setEnabled(..., true)`；宿主那行自始至终没被点开，不进二级菜单。
+  - 拿不到服务 / 调用失败：整行退回宿主原生，我们的行不存在。
+  - `__errors` / `__warns` 均为空。
+- 隐藏自动发现的模型组（模型面板放 2 个正常组 + 2 个 `(modlens vision)` 组，目录里带 `modlens-*` 的 id）：
+  - 默认关闭：4 组都在折叠里，各有一行标题。
+  - 打开：两个 vision 组带上 `data-dmk-discovered-hidden`、整组 `display: none`、折叠里不再有它们的标题行；两个正常组不受影响。
+  - 关回去：4 组全部还原。
+  - 设置页那一行标题 / 说明 / 状态字正常，`localStorage` 落 `0` / `1`，`__errors` / `__warns` 均为空。
+- 版本号一致性：`v195-client-build-drift-check-20261213.mjs` → `OK: CLIENT_BUILD = package.json version = 0.0.101`；复刻台读回「关于作者」页的「版本」行是 `V0.0.101`。
+- 模型子菜单不再有根面板那两行（同一个面板元素上原地换内容来模拟宿主换面板）：
+  - 根面板：皮肤行 1、团队开关行 1、滑轨 1，宿主团队行照旧隐藏。
+  - 换成模型列表（内层 `[role="menu"]`）：皮肤行 0、团队开关行 0、滑轨 0。
+  - 换成推理等级列表：同样全为 0。
+  - 切回根面板：两行与滑轨全部回来。
+  - `__errors` / `__warns` 均为空。
+- 残留高亮（模板行同时是「当前选中」+「正被鼠标指着」）：
+  - 克隆出来的折叠行 / 返回行 / 置顶行**不带**任何状态类（只剩 `option modelOption`），computed 背景是透明的。
+  - 指针落到我们的一行上：宿主那条模型行的 `data-highlighted` 变成 `null`、`.optionActive` 被摘掉（`selected` 保留 —— 那是真选中的模型，它的样式本来就是 `background: 0 0`）。
+  - `__errors` / `__warns` 均为空。
+- 设置页底色：挂载后页面上 `.dmk-calm-host` / `.dmk-calm-pane` 元素数为 0，注入的样式表里也没有这两条规则；`.dmk-settings` 自身背景是透明的（底色由宿主表面提供）。
+- 截图取色对比（同一台机器、同一主题）：官方「账号与余额」内容区众数色 `rgb(44,44,46)` = `--dsw-static-neutral-bluish-850`；改动前「滑块设置」内容区是 `rgb(31,31,31)`（正是 `.dmk-calm-host` 那层 76% 暗底合成的结果）。
+- 原有回归：拖拽 / 键盘 / 切肤 / 主题 6 步全过、无页面报错；24 款皮肤全扫 `skin mismatch = []`、`errors` / `warns` 为空。
+
 ## 0.0.100 — 改用 npm Trusted Publishing 发版：推送 tag 即发布
 
 0.0.99 是用一次性令牌从本机发到 npm 的。从这一版开始发布改走 GitHub Actions + OIDC：推送形如 `v0.0.100` 的 tag，CI 自己向 npm 换一次性发布凭证完成发布，仓库里不再需要保存任何 npm 令牌。**插件行为零改动**——`client.js`、`index.js`、`cordis.patch.yml`、`icon.svg`、`locale/`、`skins/`、`assets/`、`screenshots.json` 与 0.0.99 逐字节相同。
