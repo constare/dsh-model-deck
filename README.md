@@ -8,7 +8,7 @@
 
 > Provider-grouped model picker with a draggable reasoning-level rail and 24 skins for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).
 
-![npm](https://img.shields.io/npm/v/dsh-model-deck) ![version](https://img.shields.io/badge/version-0.0.100-blue) ![license](https://img.shields.io/badge/license-MIT-green) ![DSH](https://img.shields.io/badge/DSH-%3E%3D0.2.2--0%20%3C0.3.0-8b5cf6)
+![npm](https://img.shields.io/npm/v/dsh-model-deck) ![version](https://img.shields.io/badge/version-0.0.102-blue) ![license](https://img.shields.io/badge/license-MIT-green) ![DSH](https://img.shields.io/badge/DSH-%3E%3D0.3.0--rc.1%20%3C0.4.0-8b5cf6)
 
 ## 装上以后
 
@@ -37,7 +37,7 @@ dsh plugin --profile <profile> add github:constare/dsh-model-deck
 
 装完要**完全退出 DSH（连托盘图标一起退）再启动**——插件的前端代码只在启动时加载一次。
 
-需要 DSH `>=0.2.2-0 <0.3.0`（带 Web 客户端）和 Node.js 20 以上。没有构建步骤，没有运行时依赖。
+需要 DSH `>=0.3.0-rc.1 <0.4.0`（带 Web 客户端）和 Node.js 20 以上。没有构建步骤，没有运行时依赖。
 
 ## 更新
 
