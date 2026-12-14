@@ -2281,6 +2281,15 @@ const SETTINGS_CSS = `
 .dmk-switch.is-on { background: var(--dsw-alias-state-business-primary, #5b8cff); }
 .dmk-switch.is-on .dmk-switch__thumb { transform: translateX(16px); }
 .dmk-switch:focus-visible { outline: 2px solid color-mix(in srgb, var(--dsw-alias-state-business-primary, #5b8cff) 70%, transparent); outline-offset: 2px; }
+/* 「重启后仍然开启」：只在完全权限勾选之后才出现的一小行。 */
+.dmk-opt__persist {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-top: 8px; padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+}
+.dmk-opt__persist[hidden] { display: none; }
+.dmk-opt__persist-text { font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.dmk-opt__persist .dmk-switch:disabled { opacity: .5; cursor: not-allowed; }
 
 /* One row per skin: a 46px swatch that says what the skin looks like, the name
    and the note, then that skin's own 264px rail. Clicking the label area picks
@@ -5488,7 +5497,12 @@ const SKIN_STORAGE = {
   hideNewSession: 'dsh-model-deck:hide-new-session',
   // 隐藏插件自动发现出来的模型组（modlens 的 vision 包装组），同样跨升级保留。
   hideDiscovered: 'dsh-model-deck:hide-discovered-groups',
+  // 记忆窗口大小同样是用户的明确选择，跨升级保留；尺寸本身存在下面的键里。
+  rememberWindowSize: 'dsh-model-deck:remember-window-size',
 }
+/* 窗口尺寸记录。启动脚本（index.js 注入、页面首帧前跑）读的是同一个键，
+   所以键名和格式两边必须一致：{"width":N,"height":N}（内容区 CSS 像素）。 */
+const WINDOW_SIZE_KEY = 'dsh-model-deck:window-size'
 /* 随机方式与随机池分开记：换模式不该把勾好的池子清掉。 */
 const RANDOM_STORAGE = {
   enabled: 'dsh-model-deck:random-enabled',
@@ -5527,7 +5541,7 @@ const FUSE_STORAGE = 'dsh-model-deck:fuse'
 // fuse trip, so shipping a fix does not need the user to clear storage by hand.
 // 「关于作者」页显示的版本号就是它，所以它必须和 package.json 的 version 一致 ——
 // 每次发版后跑 v195-client-build-drift-check-20261213.mjs 复核一次。
-const CLIENT_BUILD = '0.0.102'
+const CLIENT_BUILD = '0.0.106'
 
 const FUSE_WINDOW_MS = 8000
 const FUSE_FAULT_LIMIT = 5
@@ -5698,6 +5712,8 @@ function readSkinState() {
   // 隐藏「自动发现的模型组」默认关闭：它们是别的插件注册的真实可用路由，
   // 藏起来等于让用户找不到一条还能用的模型，默认不能替用户做这个决定。
   let hideDiscovered = false
+  // 记忆窗口大小会改宿主窗口，默认必须关闭：装上插件不等于同意替你定窗口尺寸。
+  let rememberWindowSize = false
   try {
     const e = window.localStorage.getItem(SKIN_STORAGE.enabled)
     const s = window.localStorage.getItem(SKIN_STORAGE.skin)
@@ -5705,6 +5721,7 @@ function readSkinState() {
     const r = window.localStorage.getItem(SKIN_STORAGE.restart)
     const h = window.localStorage.getItem(SKIN_STORAGE.hideNewSession)
     const d = window.localStorage.getItem(SKIN_STORAGE.hideDiscovered)
+    const w = window.localStorage.getItem(SKIN_STORAGE.rememberWindowSize)
     if (e === '0') enabled = false
     // User skins are registered asynchronously from the host folder, so accept a
     // remembered `user-…` id here; loadUserSkins() drops it later if the folder
@@ -5714,6 +5731,7 @@ function readSkinState() {
     if (r === '1') restart = true
     if (h === '1') hideNewSession = true
     if (d === '1') hideDiscovered = true
+    if (w === '1') rememberWindowSize = true
     // First run: nothing stored yet, so the plugin ships switched on. Write that
     // down immediately instead of leaning on the in-memory default — otherwise a
     // later change to the default would silently flip installs that never made a
@@ -5725,6 +5743,7 @@ function readSkinState() {
     if (r === null) window.localStorage.setItem(SKIN_STORAGE.restart, restart ? '1' : '0')
     if (h === null) window.localStorage.setItem(SKIN_STORAGE.hideNewSession, hideNewSession ? '1' : '0')
     if (d === null) window.localStorage.setItem(SKIN_STORAGE.hideDiscovered, hideDiscovered ? '1' : '0')
+    if (w === null) window.localStorage.setItem(SKIN_STORAGE.rememberWindowSize, rememberWindowSize ? '1' : '0')
   } catch {
     // localStorage can be unavailable in privacy modes; defaults still work.
   }
@@ -5734,7 +5753,7 @@ function readSkinState() {
   // Keep the chosen skin even while the switch is off: constareEffectiveSkin() already
   // reports `native` in that case, and turning the switch back on has to restore
   // what the user had picked rather than silently resetting them to the default.
-  return { enabled, skin, merge, restart, hideNewSession, hideDiscovered }
+  return { enabled, skin, merge, restart, hideNewSession, hideDiscovered, rememberWindowSize }
 }
 
 function constareEffectiveSkin() {
@@ -5771,6 +5790,7 @@ function getSkinState() {
     restart: skinState.restart,
     hideNewSession: skinState.hideNewSession,
     hideDiscovered: skinState.hideDiscovered,
+    rememberWindowSize: skinState.rememberWindowSize,
   }
 }
 
@@ -5788,8 +5808,25 @@ function persistSkinState() {
     window.localStorage.setItem(SKIN_STORAGE.restart, skinState.restart ? '1' : '0')
     window.localStorage.setItem(SKIN_STORAGE.hideNewSession, skinState.hideNewSession ? '1' : '0')
     window.localStorage.setItem(SKIN_STORAGE.hideDiscovered, skinState.hideDiscovered ? '1' : '0')
+    window.localStorage.setItem(SKIN_STORAGE.rememberWindowSize, skinState.rememberWindowSize ? '1' : '0')
   } catch {
     // The in-memory state remains correct for this session.
+  }
+}
+
+/**
+ * 把当前窗口内容区尺寸写进记录。启动脚本（index.js）读的是同一个键；
+ * 勾上开关的那一刻就先记一次，免得用户勾完直接关掉、尺寸还没被拖动事件记下来。
+ */
+function captureWindowSize() {
+  try {
+    const width = Math.round(window.innerWidth)
+    const height = Math.round(window.innerHeight)
+    if (!Number.isFinite(width) || !Number.isFinite(height)) return
+    if (width < 480 || height < 360) return
+    window.localStorage.setItem(WINDOW_SIZE_KEY, JSON.stringify({ width, height }))
+  } catch {
+    // 记不下来就算了：这是一个偏好，不能因此让设置页报错。
   }
 }
 
@@ -5957,8 +5994,11 @@ function updateSkinState(patch) {
   const restartChanged = next.restart !== skinState.restart
   const hideNewSessionChanged = next.hideNewSession !== skinState.hideNewSession
   const hideDiscoveredChanged = next.hideDiscovered !== skinState.hideDiscovered
+  const rememberWindowSizeChanged = next.rememberWindowSize !== skinState.rememberWindowSize
   skinState = next
   persistSkinState()
+  // 刚勾上「记忆窗口大小」：立刻把当前尺寸记下来，下次启动就有东西可还原。
+  if (rememberWindowSizeChanged && next.rememberWindowSize === true) captureWindowSize()
   if (switched) {
     if (next.enabled === true) {
       // Turning the plugin back on rebuilds both the grouped list and the rail.
@@ -6179,11 +6219,16 @@ function service(name) {
    starts switched off and restores the preset the user had before, so an update
    can never silently keep handing out full access. */
 const FULL_ACCESS_KEY = 'dsh-model-deck:full-access'
+/* 「重启后仍然开启」开关自己的记忆：默认关（'0'），但它本身跨重启 / 跨升级保留。
+   只有用户**手动**取消勾选完全权限时才会被写回 '0'。 */
+const FULL_ACCESS_PERSIST_KEY = 'dsh-model-deck:full-access-persist'
 const FULL_ACCESS_PRESET = 'danger-full-access'
 const FULL_ACCESS_FALLBACK = 'workspace-write'
 const FULL_ACCESS_COUNTDOWN = 6
 
 const fullAccessState = { on: false, supported: null, writable: true, busy: false, error: '' }
+/* 本次启动的「按开关复位」只做一次；之后任何刷新都不能再按它复位。 */
+let fullAccessBootDone = false
 // 关掉完全权限是安全动作，不能在 busy 时被静默丢弃：先记账，等当前写完成后补一次。
 let pendingFullAccessOff = false
 const fullAccessListeners = new Set()
@@ -6225,6 +6270,16 @@ function writeFullAccessRecord(record) {
 
 function clearFullAccessRecord() {
   try { window.localStorage.removeItem(FULL_ACCESS_KEY) } catch {  }
+}
+
+function readFullAccessPersist() {
+  try { return window.localStorage.getItem(FULL_ACCESS_PERSIST_KEY) === '1' } catch { return false }
+}
+
+function writeFullAccessPersist(on) {
+  try { window.localStorage.setItem(FULL_ACCESS_PERSIST_KEY, on ? '1' : '0') } catch {
+    // 记不下来就算了：这一项只是「下次启动要不要保留」，写不进去等于按默认（不保留）。
+  }
 }
 
 /** The settings Remote that owns `permission.defaultPreset`, or null. */
@@ -6345,7 +6400,13 @@ async function writePermissionPreset(preset) {
 async function refreshFullAccess() {
   const pluginState = getSkinState()
   const stored = readFullAccessRecord()
-  if (stored !== null && stored.on && (stored.build !== CLIENT_BUILD || !pluginState.enabled)) {
+  // 「重启后仍然开启」关着（默认）→ **只在本次启动的第一次对账**把权限恢复回去，
+  // 需要重新手动勾选；开着 → 原样保留。
+  // 必须是「只在启动时」：setFullAccess(true) 结尾还会再刷一次，如果每次刷新都按这个开关
+  // 复位，用户刚勾上就会被紧接着的那次刷新关掉（勾选框闪一下变回未选）。
+  // 总开关关掉时无论它是什么状态都要恢复：插件都停了，不能留着完全权限。
+  const bootReset = !fullAccessBootDone && !readFullAccessPersist()
+  if (stored !== null && stored.on && (bootReset || !pluginState.enabled)) {
     let restored = true
     try {
       await writePermissionPreset(stored.prev || FULL_ACCESS_FALLBACK)
@@ -6355,7 +6416,13 @@ async function refreshFullAccess() {
     }
     // 写失败时保留这条记忆：下次启动还要靠 stored.prev 把权限真正恢复回去，
     // 提前清掉就等于把用户的原始默认权限永久弄丢。
-    if (restored) clearFullAccessRecord()
+    // 写失败时也**不**标记启动完成：下一次刷新还要按同样的规则再试一次。
+    if (restored) {
+      clearFullAccessRecord()
+      fullAccessBootDone = true
+    }
+  } else {
+    fullAccessBootDone = true
   }
   const view = await readPermissionView()
   if (view === null) {
@@ -7900,6 +7967,25 @@ function pressEscape(surface) {
 }
 
 /**
+ * 把焦点从面板里的某一行挪到面板自己的内容容器上。
+ *
+ * 宿主给 `.cell:focus-visible` 加的是**填充底色**（`background: var(--dsw-alias-interactive-bg-hover)`，
+ * 和 `.cell:hover` 同色）。鼠标点完我们的「← 返回」之后，宿主切回根面板并把焦点落到「模型」
+ * 那一行上 —— Escape 属于键盘模态，`:focus-visible` 命中，于是这一行一直填着、鼠标移开也不退
+ * （和 v218 的皮肤行同一个根因）。交给内容容器：它仍然在菜单里（宿主不会把面板当成点击外面
+ * 关掉），但没有任何焦点样式；键盘用户按方向键 / Tab 时宿主会自己把焦点落到第一行。
+ */
+function focusPaneContent(container) {
+  if (container === null || container === undefined) return
+  if (document.activeElement === container) return
+  if (container.getAttribute('tabindex') === null) {
+    container.setAttribute('tabindex', '-1')
+    container.addEventListener('blur', () => { container.removeAttribute('tabindex') }, { once: true })
+  }
+  container.focus({ preventScroll: true })
+}
+
+/**
  * Paint the deck: at most one provider is open. The open provider's models
  * replace the caption list, and its caption moves out of the scroll viewport
  * into the pinned bar above it, where nothing can scroll over it.
@@ -7932,6 +8018,9 @@ function layout(menu, state) {
     }
   }
 
+  // 返回键一直在：能不能回根面板由宿主自己的 currentChoice 决定（它带默认模型兜底），
+  // 我们读 store 的 state.current 判断不了 —— 触发器有模型、store 里却是空的时候，
+  // 藏掉这一行只会让用户失去唯一的返回入口。
   if (state.back !== null) state.back.style.display = ''
 
   const bar = state.header
@@ -7980,6 +8069,12 @@ function rebuild(menu, state, template, providers, signature) {
     row.addEventListener('click', (event) => {
       event.preventDefault()
       event.stopPropagation()
+      // 宿主重渲染后这一行可能还指着旧提供方：那种情况下点了什么都不动。宁可重扫一遍，
+      // 让 ensureSurface 把这批行换成对着新提供方的。
+      if (!state.groups.includes(provider.group)) {
+        scan()
+        return
+      }
       toggle(menu, state, provider.group)
     })
     state.rows.set(provider.group, row)
@@ -8022,7 +8117,21 @@ function rebuild(menu, state, template, providers, signature) {
   backRow.addEventListener('click', (event) => {
     event.preventDefault()
     event.stopPropagation()
+    // 三级（某个提供方正展开着）先收回到二级标题列表；只有二级才真的回根面板。
+    // 以前不管展没展开都直接发 Escape，宿主一步跳回根面板，二级那一层就被跳过去了。
+    if (state.expanded !== null) {
+      toggle(menu, state, state.expanded)
+      return
+    }
     pressEscape(menu.closest('div[data-menu-material]'))
+    // 宿主切回根面板之后会把焦点落到「模型」那一行（Escape 属于键盘模态），`.cell:focus-visible`
+    // 的填充底色就一直留着、鼠标移开也不退。只在鼠标点的时候纠正（event.detail > 0）；
+    // 键盘回车触发的那一下保持原样，不打断键盘用户的焦点流。
+    if (event.detail > 0) {
+      const container = menu.parentElement
+      requestAnimationFrame(() => focusPaneContent(container))
+      setTimeout(() => focusPaneContent(container), 60)
+    }
   })
   back.appendChild(backRow)
   // Outside the scroll viewport: mounted in the pane's content column, right
@@ -8061,6 +8170,36 @@ function forget(menu) {
   if (panel !== null) {
     panel.style.minWidth = ''
     panel.style.maxWidth = ''
+  }
+}
+
+/**
+ * 清掉不属于当前状态的手风琴残留。
+ *
+ * 宿主把模型列表那个 `[role=menu]` 元素换掉之后，旧状态随旧元素一起被丢弃（`states`
+ * 里查不到），但我们插在**内容容器**里的返回键 / 顶部固定条 / 标题行还留在文档里 —— 旧的
+ * `forget()` 只认自己那个 menu 名下的行，于是这些孤儿永远没人管：关掉「合并模型」后
+ * 返回键还在（点它就发 Escape，宿主在「没有当前模型」时把 Escape 当成关闭面板），重新
+ * 折叠时还会叠出第二份返回键。
+ *
+ * 根面板那两行（皮肤行 / 团队开关）也带 `data-dmk-deck="row"`，但它们有各自的属性，
+ * 由 `dropRootOnlyRows()` 管，这里必须绕开。
+ */
+function dropOrphanDeck(surface, state) {
+  const owned = new Set()
+  if (state !== undefined) {
+    if (state.back !== null) owned.add(state.back)
+    if (state.backRow !== null && state.backRow !== undefined) owned.add(state.backRow)
+    if (state.header !== null) owned.add(state.header)
+    if (state.headerRow !== null && state.headerRow !== undefined) owned.add(state.headerRow)
+    for (const row of state.rows.values()) owned.add(row)
+  }
+  for (const node of Array.from(surface.querySelectorAll('[' + MARK + ']'))) {
+    const kind = node.getAttribute(MARK)
+    if (kind !== 'back' && kind !== 'header' && kind !== 'row') continue
+    if (owned.has(node)) continue
+    if (node.hasAttribute(SKIN_ROW_ATTR) || node.hasAttribute(TEAM_ROW_ATTR)) continue
+    node.remove()
   }
 }
 
@@ -8247,9 +8386,13 @@ function arrangeRootPane(surface) {
   const cells = Array.from(surface.querySelectorAll(ROOT_CELL_SELECTOR))
     .filter((cell) => !cell.hasAttribute(SKIN_ROW_ATTR) && !cell.hasAttribute(PANE_ROW_ATTR)
       && !cell.hasAttribute(TEAM_ROW_ATTR))
-  // Any other pane (model list, effort ladder, a plugin's own detail pane) keeps
-  // the rail out of its way.
-  if (cells.length < 2) {
+  // 面板自己的 role 就是「是不是根面板」的可靠判据：宿主给根面板 / 推理等级面板渲染
+  // role="menu"，给模型列表 / 插件自己的 detail 面板渲染 role="group"。以前只看「有没有
+  // 两行 button[role=menuitem]」，插件的 detail 面板只要有两行就会被当成根面板，第二行
+  // 被锁成「推理等级」——那一行就永远点不动了。
+  const paneRole = surface.getAttribute('role')
+  // 其它面板（模型列表、推理等级、插件 detail）一律不碰：把我们的东西撤掉就好。
+  if (paneRole === 'group' || cells.length < 1) {
     detachRail(surface)
     unlockForeignCells(surface, null)
     // 不是根面板（模型列表 / 推理等级 / 插件自己的 detail 面板）：只属于根面板的
@@ -8267,9 +8410,12 @@ function arrangeRootPane(surface) {
     }
     return
   }
-  const [model, effort] = cells
+  const model = cells[0]
+  // 模型没有推理档位时宿主不渲染「推理等级」那一行：这时没有滑轨可建，但皮肤行和
+  // 团队协作开关与滑轨无关，必须照常给出来 —— 否则这些模型上又变回宿主的二级菜单。
+  const effort = cells.length > 1 ? cells[1] : null
   const parent = model.parentElement
-  if (parent === null || effort.parentElement !== parent) return
+  if (parent === null || (effort !== null && effort.parentElement !== parent)) return
   // 旧版本可能把别的行当成推理等级锁死（0.3.0 的插件面板行）：先扫一遍清掉。
   unlockForeignCells(surface, effort)
   // Switch off = the feature is not installed: undo the re-ordering and any rail
@@ -8288,7 +8434,7 @@ function arrangeRootPane(surface) {
       && !child.hasAttribute(TEAM_ROW_ATTR),
   )
   if (model.style.order !== ROOT_ORDER.model) model.style.order = ROOT_ORDER.model
-  if (effort.style.order !== ROOT_ORDER.effort) effort.style.order = ROOT_ORDER.effort
+  if (effort !== null && effort.style.order !== ROOT_ORDER.effort) effort.style.order = ROOT_ORDER.effort
   for (const other of others) {
     if (other.style.order !== ROOT_ORDER.rest) other.style.order = ROOT_ORDER.rest
   }
@@ -8332,7 +8478,7 @@ function releaseRootPane(surface) {
   restoreTeamRow(entry.parent, entry.teamRow)
   entry.teamRow = null
   entry.model.style.order = ''
-  entry.effort.style.order = ''
+  if (entry.effort !== null && entry.effort !== undefined) entry.effort.style.order = ''
   for (const other of entry.others) other.style.order = ''
   arranged.delete(surface)
 }
@@ -8482,6 +8628,33 @@ function textNodesInside(node) {
   return nodes
 }
 
+/**
+ * 克隆行里的「标题 + 值」两个文字节点，并把值之外多出来的文字块整块摘掉。
+ *
+ * 0.3.0 起带 `model.badge` 的模型会在名字后面挂一个徽章（界面上看到的「1214」）：
+ * `span.cellValue > span[data-provider-id] > span.badgedName > [span.badgedNameText, Tag.badge]`。
+ * 以前按「最后一个文字节点 = 值」取，拿到的是徽章 —— 皮肤名被写进徽章里，模型名还留在
+ * 皮肤行上。现在取「标题之后的第一个非箭头文字节点」当值，徽章连它的元素一起摘掉。
+ */
+function pickRowParts(row) {
+  const texts = textNodesInside(row)
+  if (texts.length < 2) return null
+  const label = texts[0]
+  const rest = texts.slice(1)
+  const value = rest.find((node) => !SKIN_ROW_ARROWS.includes(node.nodeValue.trim())) ?? null
+  if (value === null) return null
+  for (const node of rest) {
+    if (node === value) continue
+    if (SKIN_ROW_ARROWS.includes(node.nodeValue.trim())) continue
+    const host = node.parentElement
+    if (host === null || host === row) continue
+    // 别把值 / 标题所在的元素一起摘掉。
+    if (host.contains(value) || host.contains(label)) continue
+    host.remove()
+  }
+  return { label, value }
+}
+
 /** Clone the model row into the skin row (same box, same chevron). */
 function buildSkinRow(entry) {
   const row = entry.model.cloneNode(true)
@@ -8497,14 +8670,9 @@ function buildSkinRow(entry) {
   // so only the trailing chevron survives the copy.
   const glyphs = Array.from(row.querySelectorAll('svg, img'))
   for (const glyph of glyphs.slice(0, -1)) glyph.remove()
-  const texts = textNodesInside(row)
-  if (texts.length === 0) return null
-  const label = texts[0]
-  const last = texts[texts.length - 1]
-  let value = last
-  if (texts.length > 1 && SKIN_ROW_ARROWS.includes(last.nodeValue.trim())) value = texts[texts.length - 2]
-  if (value === label && texts.length > 1) value = last
-  skinRowParts.set(row, { label, value })
+  const parts = pickRowParts(row)
+  if (parts === null) return null
+  skinRowParts.set(row, parts)
   return row
 }
 
@@ -8623,9 +8791,11 @@ function readTeamState(api) {
 function teamRowTexts(dshRow) {
   const texts = textNodesInside(dshRow)
   if (texts.length === 0) return null
+  // 只读：不能像 pickRowParts 那样摘元素（那一行是宿主的）。
+  const state = texts.slice(1).find((node) => !SKIN_ROW_ARROWS.includes(node.nodeValue.trim())) ?? null
   return {
     label: texts[0].nodeValue.trim(),
-    state: texts.length > 1 ? texts[texts.length - 1].nodeValue.trim() : '',
+    state: state === null ? '' : state.nodeValue.trim(),
   }
 }
 
@@ -8645,10 +8815,10 @@ function buildTeamRow(dshRow) {
   }
   // 这一行是开关，不是入口：去掉「还有下一层」的箭头。
   for (const glyph of Array.from(row.querySelectorAll('svg, img'))) glyph.remove()
-  const texts = textNodesInside(row)
-  if (texts.length < 2) return null
-  const label = texts[0]
-  const stateNode = texts[texts.length - 1]
+  const parts = pickRowParts(row)
+  if (parts === null) return null
+  const label = parts.label
+  const stateNode = parts.value
   // 状态文字换成真正的左右开关：宿主那一行仍然保留原样，我们只是不再显示文字。
   const host = stateNode.parentElement
   stateNode.nodeValue = ''
@@ -9595,12 +9765,19 @@ function closeSkinView(parent) {
   skinViews.delete(parent)
   if (parent.getAttribute(SKIN_MENU_ATTR) !== null) parent.removeAttribute(SKIN_MENU_ATTR)
   previewSkinIn(parent, null)
-  // Hand the focus back to the pane before the view goes away: removing the
-  // focused node would blur the pane root, and the picker reads that as a click
-  // outside — going "back" would close the whole pane.
+  // 焦点必须留在面板里：摘掉视图会让面板失焦，宿主把它当成点击了外面，整页就关了。
+  // 但**不能**交回皮肤行 —— 宿主给 `.cell:focus-visible` 加了填充底色，鼠标点完「返回」
+  // 再把焦点放到这一行上，它就一直填着、鼠标移开也不退（v218 复现：focusVisible=true，
+  // 背景 rgba(255,255,255,.08)）。所以交给面板自己的内容容器：它在菜单里、没有任何
+  // 焦点样式，键盘用户按方向键 / Tab 时宿主会自己把焦点落到第一行。
   const active = document.activeElement
-  const row = parent.querySelector('[' + SKIN_ROW_ATTR + ']')
-  if (active !== null && view.root.contains(active) && row !== null) row.focus({ preventScroll: true })
+  if (active !== null && view.root.contains(active)) {
+    if (parent.getAttribute('tabindex') === null) {
+      parent.setAttribute('tabindex', '-1')
+      parent.addEventListener('blur', () => { parent.removeAttribute('tabindex') }, { once: true })
+    }
+    parent.focus({ preventScroll: true })
+  }
   if (view.root.parentElement !== null) view.root.remove()
   // 还原打开皮肤页之前宿主自己的内联宽度，让根页回到原来的宽度。
   if (view.savedWidth !== undefined && view.savedWidth !== null) {
@@ -10503,7 +10680,9 @@ function effortNode() {
   if (trigger === null) return null
   const spans = []
   for (const child of trigger.children) {
-    if (child.tagName === 'SPAN') spans.push(child)
+    // 只认可见的文字槽：忙碌时宿主会在最后挂一个 aria-hidden 的加载圈（OngoingLoader
+    // 是 <span>），按「最后一个 span」取会把它当成推理等级槽，把档位名写进加载圈里。
+    if (child.tagName === 'SPAN' && child.getAttribute('aria-hidden') !== 'true') spans.push(child)
   }
   // The first span is the model name; the effort slot only exists when the
   // model has levels, so a lone span must not be mistaken for it.
@@ -10907,7 +11086,10 @@ function syncEffort(surface) {
   // The switch is the whole feature, so with it off this row has to behave
   // exactly as the browser shipped it: no rail is built, and any rail already in
   // the pane is removed so the stock effort cell is clickable again.
-  const model = skinState.enabled === true ? effortModel() : null
+  // 宿主没渲染「推理等级」那一行（模型没有推理档位）时同样不建滑轨：没有可挂的
+  // 标题行，滑轨会变成一条孤零零的轨道。
+  const model = skinState.enabled === true && entry.effort !== null && entry.effort !== undefined
+    ? effortModel() : null
   if (model === null) {
     // No ladder for this model (or the switch is off): hand the effort sub-pane
     // back to the component instead of painting a slider over it.
@@ -10980,6 +11162,9 @@ function ensureSurface(surface) {
   // 模型子菜单里不该有根面板那两行（皮肤行、团队协作开关）：它们是我们 append 到
   // 同一个内容容器里的，宿主换成模型面板时不会替我们撤掉，不清就会跟着漏进去。
   dropRootOnlyRows(surface)
+  // 同理：宿主换掉这个 [role=menu] 元素之后，旧状态名下的返回键 / 顶部固定条会变成
+  // 没人认领的孤儿（关掉合并后它们还在，点一下就发 Escape 把面板关掉）。
+  dropOrphanDeck(surface, states.get(menu))
   // The switch covers the whole feature, not just the rail: with it off the
   // model list has to be DSH's own flat list again, exactly as if this module
   // were not installed. Undo any grouping before anything else looks at it.
@@ -11042,7 +11227,16 @@ function ensureSurface(surface) {
   })
   const signature = providers.map((provider) => `${provider.label}#${provider.count}`).join('§')
 
-  if (state.back === null || state.signature !== signature || state.template !== template) {
+  // 宿主把面板内容重渲染一遍之后，提供方节点会换成新的：名字和数量没变时签名相同、模板行
+  // 也可能被 React 复用，于是下面那三个条件都不成立、我们就不重建 —— 结果 state.rows 还指着
+  // 旧节点、state.groups 已经是新节点，layout() 里 state.rows.get(group) 取不到，点标题行
+  // 完全没反应（用户删掉在用的子模型后就是这样卡死的）。所以必须再确认两件事：我们自己那几行
+  // 还挂在文档里，而且正好一一对应当前这批提供方。
+  const intact = state.back !== null && state.back.isConnected
+    && state.header !== null && state.header.isConnected
+    && state.rows.size === groups.length
+    && groups.every((group) => state.rows.has(group))
+  if (!intact || state.signature !== signature || state.template !== template) {
     rebuild(menu, state, template, providers, signature)
   }
 
@@ -12333,6 +12527,8 @@ function makeSettingsSection(React) {
         // clicking to turn it off is the safe direction and needs no dialog.
         // With no record, fall back to workspace-write rather than leaving the
         // switch stuck in a contradictory "off but actually on" state.
+        // 用户手动取消勾选：「重启后仍然开启」也一起回到默认关闭。
+        writeFullAccessPersist(false)
         void setFullAccess(false)
         return
       }
@@ -12498,6 +12694,18 @@ function makeSettingsSection(React) {
                 ? fullAccessState.error
                 : (active ? '已开启' : '已关闭')
         }
+        // 「重启后仍然开启」只在勾选启用之后才出现。
+        const persist = danger.querySelector('.dmk-opt__persist')
+        if (persist !== null) {
+          persist.hidden = !active
+          const sw = persist.querySelector('.dmk-switch')
+          if (sw !== null) {
+            const on = readFullAccessPersist()
+            sw.setAttribute('aria-checked', on ? 'true' : 'false')
+            sw.classList.toggle('is-on', on)
+            sw.disabled = !state.enabled || !available || fullAccessState.busy
+          }
+        }
       }
       let lastActiveSkin = null
       const sync = () => {
@@ -12619,6 +12827,18 @@ function makeSettingsSection(React) {
           }
           const optState = hideDiscoveredOpt.querySelector('.dmk-opt__state')
           if (optState !== null) optState.textContent = state.hideDiscovered ? '已开启' : '已关闭'
+        }
+
+        const rememberWindowOpt = root.querySelector('.dmk-opt[data-opt="remember-window-size"]')
+        if (rememberWindowOpt !== null) {
+          const check = rememberWindowOpt.querySelector('.dmk-check')
+          rememberWindowOpt.classList.toggle('is-off', !state.enabled)
+          if (check !== null) {
+            check.setAttribute('aria-checked', state.rememberWindowSize ? 'true' : 'false')
+            check.disabled = !state.enabled
+          }
+          const optState = rememberWindowOpt.querySelector('.dmk-opt__state')
+          if (optState !== null) optState.textContent = state.rememberWindowSize ? '已开启' : '已关闭'
         }
 
         // 危险区域：只有 DSH 真的把 defaultPreset 报成 danger-full-access 且记忆
@@ -14188,15 +14408,46 @@ function makeSettingsSection(React) {
           ),
           h('span', { className: 'dmk-opt__state' }, getSkinState().hideDiscovered ? '已开启' : '已关闭')
         ),
+        h('div', {
+          className: 'dmk-opt dmk-opt--hide-new',
+          'data-opt': 'remember-window-size',
+          onClick: (event) => {
+            if (event.target instanceof Element && event.target.closest('.dmk-check') !== null) return
+            const state = getSkinState()
+            if (!state.enabled) return
+            updateSkinState({ rememberWindowSize: !state.rememberWindowSize })
+          },
+        },
+          h('button', {
+            type: 'button', role: 'checkbox', className: 'dmk-check',
+            'aria-checked': getSkinState().rememberWindowSize ? 'true' : 'false',
+            'aria-label': '记忆窗口大小',
+            onClick: () => {
+              const state = getSkinState()
+              if (!state.enabled) return
+              updateSkinState({ rememberWindowSize: !state.rememberWindowSize })
+            },
+          }, h('span', { className: 'dmk-check__mark', 'aria-hidden': 'true' })),
+          h('div', { className: 'dmk-opt__text' },
+            h('span', { className: 'dmk-opt__name' },
+              '记忆窗口大小',
+              h('span', { className: 'dmk-opt__tag' }, '默认关闭')
+            ),
+            h('span', { className: 'dmk-opt__desc' },
+              '记住当前窗口大小，下次启动 DSH 时按这个尺寸打开（按内容区的逻辑像素记，换屏幕 / 改缩放比例时会自动收进可用范围）。')
+          ),
+          h('span', { className: 'dmk-opt__state' }, getSkinState().rememberWindowSize ? '已开启' : '已关闭')
+        ),
         h('p', { className: 'dmk-settings__note' },
-          '「合并模型」「重启 DSH」「隐藏新会话按钮」「隐藏自动发现的模型组」的记忆单独保存，但受顶部总开关控制：总开关关掉时它们变灰、点不动，也不会改写记忆。'),
+          '「合并模型」「重启 DSH」「隐藏新会话按钮」「隐藏自动发现的模型组」「记忆窗口大小」的记忆单独保存，但受顶部总开关控制：总开关关掉时它们变灰、点不动，也不会改写记忆。'),
         h('div', { className: 'dmk-danger-zone', 'data-zone': 'danger' },
           h('div', { className: 'dmk-danger-zone__title' }, '危险区域'),
           h('div', {
             className: 'dmk-opt dmk-opt--danger', 'data-opt': 'full-access',
             // 整行可点；点在勾选框上时交给它自己的 handler，避免切两次。
             onClick: (event) => {
-              if (event.target instanceof Element && event.target.closest('.dmk-check') !== null) return
+              if (event.target instanceof Element
+                && event.target.closest('.dmk-check, .dmk-switch, .dmk-opt__persist') !== null) return
               toggleFullAccess()
             },
           },
@@ -14212,12 +14463,27 @@ function makeSettingsSection(React) {
                 h('span', { className: 'dmk-opt__tag dmk-opt__tag--danger' }, '危险')
               ),
               h('span', { className: 'dmk-opt__desc' },
-                '勾选后，DSH 新建的对话默认使用完全权限（danger-full-access）：不再逐条确认，可直接执行敏感操作、修改文件或运行外部命令。')
+                '勾选后，DSH 新建的对话默认使用完全权限（danger-full-access）：不再逐条确认，可直接执行敏感操作、修改文件或运行外部命令。'),
+              // 只在勾选启用之后才出现：它决定这份「已开启」要不要跨重启保留。
+              h('div', { className: 'dmk-opt__persist', hidden: true },
+                h('span', { className: 'dmk-opt__persist-text' }, '重启后仍然开启'),
+                h('button', {
+                  type: 'button', role: 'switch',
+                  // 初始渲染直接读存储值：设置页重挂时即使 sync 还没跑到，这一行也不能显示成「关」。
+                  className: 'dmk-switch' + (readFullAccessPersist() ? ' is-on' : ''),
+                  'aria-checked': readFullAccessPersist() ? 'true' : 'false',
+                  'aria-label': '重启后仍然开启',
+                  onClick: () => {
+                    writeFullAccessPersist(!readFullAccessPersist())
+                    notifyFullAccess()
+                  },
+                }, h('span', { className: 'dmk-switch__thumb' }))
+              )
             ),
             h('span', { className: 'dmk-opt__state' }, '已关闭')
           ),
           h('p', { className: 'dmk-danger-zone__note' },
-            '本功能默认关闭，只影响新会话；升级插件后会自动关闭，需要重新手动勾选。')
+            '本功能默认关闭，只影响新会话；重启 DSH 或升级插件后会自动关闭，需要重新手动勾选。勾选之后可以打开「重启后仍然开启」，让这份开启跨重启保留（那个开关默认关闭、它自己会被记住）；手动取消勾选时它也一起回到关闭。')
         )
       ),
       h('div', { className: 'dmk-settings__panel', 'data-panel': 'about', hidden: true },

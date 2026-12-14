@@ -1,6 +1,6 @@
 {
   "name": "dsh-model-deck",
-  "version": "0.0.102",
+  "version": "0.0.106",
   "description": "24 built-in skins for the reasoning rail, plus import your own CSS skins and roll a random one on every launch — and extras like restarting DSH. Welcome to try it.",
   "type": "module",
   "license": "MIT",

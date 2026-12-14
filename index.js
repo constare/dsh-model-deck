@@ -35,6 +35,140 @@ export const SKINS_DELETE_PATH = '/api/model-deck.skins.delete'
 export const SKINS_IMPORT_PACKAGE_PATH = '/api/model-deck.skins.import-package'
 export const RESTART_PATH = '/api/model-deck.restart'
 
+/**
+ * 「记忆窗口大小」的启动脚本。
+ *
+ * 桌面壳是页面加载完就把窗口显示出来的，而 Client 插件模块那时还没取到；比那更早的
+ * 钩子只有 index 注入表 —— 壳在启动阶段就把这些行交给页面，所以这段脚本能在**首帧
+ * 之前**把尺寸还原掉，窗口第一次显示就是对的，不闪。
+ *
+ * 记录就是设置页改的那两个 localStorage 键：
+ *   dsh-model-deck:skin-enabled          总开关（'1' / '0'）
+ *   dsh-model-deck:remember-window-size  本功能开关（'1' / '0'）
+ *   dsh-model-deck:window-size           {"width":N,"height":N}（内容区 CSS 像素）
+ *
+ * 尺寸一律按**内容区的逻辑像素**（innerWidth / innerHeight）记，不碰物理像素：换屏幕
+ * 或改缩放比例时逻辑尺寸不变，视觉大小也就跟着不变；真超出当前屏幕可用范围时再收进去。
+ * Web 端没有桌面桥，脚本直接返回。
+ */
+export const WINDOW_BOOT_SCRIPT = `(function () {
+  try {
+    var bridge = globalThis.dshDesktop;
+    if (!bridge || bridge.protocolVersion !== 1) return;
+
+    var ENABLED_KEY = 'dsh-model-deck:skin-enabled';
+    var TOGGLE_KEY = 'dsh-model-deck:remember-window-size';
+    var SIZE_KEY = 'dsh-model-deck:window-size';
+    var MIN_WIDTH = 480;
+    var MIN_HEIGHT = 360;
+    var MAX_SIZE = 10000;
+
+    function flag(key) {
+      try { return localStorage.getItem(key) === '1' } catch (error) { return false }
+    }
+    function on() { return flag(ENABLED_KEY) && flag(TOGGLE_KEY) }
+
+    function readSize() {
+      try {
+        var text = localStorage.getItem(SIZE_KEY);
+        if (!text) return null;
+        var value = JSON.parse(text);
+        if (!value || typeof value !== 'object') return null;
+        var width = Math.round(Number(value.width));
+        var height = Math.round(Number(value.height));
+        if (!isFinite(width) || !isFinite(height)) return null;
+        if (width < MIN_WIDTH || height < MIN_HEIGHT) return null;
+        if (width > MAX_SIZE || height > MAX_SIZE) return null;
+        return { width: width, height: height };
+      } catch (error) { return null }
+    }
+
+    function writeSize(size) {
+      try { localStorage.setItem(SIZE_KEY, JSON.stringify(size)) } catch (error) {}
+    }
+
+    /* 外框 − 内容区：DSH 的窗口是无边框的，差值很小但不为 0。 */
+    var frameW = Math.max(0, Math.round(outerWidth - innerWidth));
+    var frameH = Math.max(0, Math.round(outerHeight - innerHeight));
+    var availW = Math.round(screen.availWidth) || 1920;
+    var availH = Math.round(screen.availHeight) || 1080;
+
+    function clamp(size) {
+      return {
+        width: Math.min(Math.max(size.width, MIN_WIDTH), Math.max(MIN_WIDTH, availW - frameW)),
+        height: Math.min(Math.max(size.height, MIN_HEIGHT), Math.max(MIN_HEIGHT, availH - frameH))
+      };
+    }
+
+    function applySize(target) {
+      try { window.resizeTo(target.width + frameW, target.height + frameH) } catch (error) { return }
+      /* 启动期窗口是隐藏的，渲染指标可能慢一拍：量一次，不对就按实测差值补一次。 */
+      var dw = target.width - Math.round(innerWidth);
+      var dh = target.height - Math.round(innerHeight);
+      if (Math.abs(dw) > 1 || Math.abs(dh) > 1) {
+        try { window.resizeTo(Math.round(outerWidth) + dw, Math.round(outerHeight) + dh) } catch (error) {}
+      }
+    }
+
+    var saved = on() ? readSize() : null;
+    if (saved !== null) {
+      var target = clamp(saved);
+      applySize(target);
+      /* 宿主在显示窗口时会自己再设一次尺寸，把首帧前的还原覆盖掉 —— 以前只靠 300ms /
+         1200ms 两次定时复核，那一下「先原始大小、再拉伸」是看得见的。现在启动窗口期内
+         一旦尺寸漂移就**立刻**补回去（resize 事件里同步做），把那一帧压到最短；用户一有
+         输入、或超过 2.5 秒就收手，绝不和用户自己的拖动打架。 */
+      var guarding = true;
+      var bootUntil = Date.now() + 2500;
+      var settle = function () { guarding = false };
+      var guard = function () {
+        if (!guarding) return;
+        if (Date.now() > bootUntil) { guarding = false; return }
+        var dw = Math.abs(target.width - Math.round(innerWidth));
+        var dh = Math.abs(target.height - Math.round(innerHeight));
+        if (dw > 1 || dh > 1) applySize(target);
+      };
+      window.addEventListener('resize', guard, { passive: true });
+      window.addEventListener('pointerdown', settle, { passive: true });
+      window.addEventListener('keydown', settle, { passive: true });
+      [60, 150, 300, 600, 1200].forEach(function (ms) { setTimeout(guard, ms) });
+    }
+
+    /* ---- 实时记录当前尺寸 ----------------------------------------------
+       托盘关闭只是把窗口藏起来（不会触发 beforeunload），所以尺寸要在
+       resize / 隐藏 / 退出这几个时机都记一次。 */
+    function capture() {
+      var width = Math.round(innerWidth);
+      var height = Math.round(innerHeight);
+      if (width < MIN_WIDTH || height < MIN_HEIGHT) return null;
+      return { width: width, height: height };
+    }
+    function save() {
+      if (!on()) return;
+      var size = capture();
+      if (size === null) return;
+      var old = readSize();
+      if (old !== null && old.width === size.width && old.height === size.height) return;
+      writeSize(size);
+    }
+
+    var timer = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(timer);
+      timer = setTimeout(save, 600);
+    }, { passive: true });
+    document.addEventListener('visibilitychange', save);
+    window.addEventListener('pagehide', save, { passive: true });
+    window.addEventListener('beforeunload', save, { passive: true });
+    setInterval(function () {
+      if (document.visibilityState !== 'visible') return;
+      save();
+    }, 2000);
+  } catch (error) {
+    /* 一个窗口尺寸偏好绝不能打断启动。 */
+  }
+})();`
+
 const SKIN_ID = /^[a-z0-9][a-z0-9-]{0,63}$/
 const FILE_SEGMENT = /^[A-Za-z0-9._-]+$/
 // Windows resolves these names to devices no matter the extension: writing
@@ -669,6 +803,17 @@ export function apply(ctx) {
     watchClientBundle(ctx)
   } catch {
     // Host without a client-modules service: edits just need a restart, as before.
+  }
+  // 记忆窗口大小：把启动脚本塞进 index 注入表，页面首帧之前就把尺寸还原掉。
+  // 没有这个钩子的宿主上功能自动降级（设置页那一行照常，但不还原尺寸）。
+  try {
+    if (typeof ctx.on === 'function') {
+      ctx.on('webserver/index-inject', (table) => {
+        table.push({ kind: 'script', placement: 'body', text: WINDOW_BOOT_SCRIPT })
+      })
+    }
+  } catch {
+    // 钩子形状变了：不能因此让整个插件加载失败。
   }
   ctx.effect(() => {
     const routes = [

@@ -8,7 +8,7 @@
 
 > Provider-grouped model picker with a draggable reasoning-level rail and 24 skins for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).
 
-![npm](https://img.shields.io/npm/v/dsh-model-deck) ![version](https://img.shields.io/badge/version-0.0.102-blue) ![license](https://img.shields.io/badge/license-MIT-green) ![DSH](https://img.shields.io/badge/DSH-%3E%3D0.3.0--rc.1%20%3C0.4.0-8b5cf6)
+![npm](https://img.shields.io/npm/v/dsh-model-deck) ![version](https://img.shields.io/badge/version-0.0.106-blue) ![license](https://img.shields.io/badge/license-MIT-green) ![DSH](https://img.shields.io/badge/DSH-%3E%3D0.3.0--rc.1%20%3C0.4.0-8b5cf6)
 
 ## 装上以后
 
