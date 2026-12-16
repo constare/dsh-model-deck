@@ -59,6 +59,9 @@ export const WINDOW_BOOT_SCRIPT = `(function () {
     var ENABLED_KEY = 'dsh-model-deck:skin-enabled';
     var TOGGLE_KEY = 'dsh-model-deck:remember-window-size';
     var SIZE_KEY = 'dsh-model-deck:window-size';
+    /* 与 client.js 的 OTHER_DEFAULTS_KEY 同值：0.0.112 的一次性复位没跑之前，
+       旧版留下的 remember-window-size='1' 不能在第一帧就先把窗口拉大。 */
+    var OTHER_DEFAULTS_KEY = 'dsh-model-deck:other-defaults:v1';
     var MIN_WIDTH = 480;
     var MIN_HEIGHT = 360;
     var MAX_SIZE = 10000;
@@ -66,7 +69,7 @@ export const WINDOW_BOOT_SCRIPT = `(function () {
     function flag(key) {
       try { return localStorage.getItem(key) === '1' } catch (error) { return false }
     }
-    function on() { return flag(ENABLED_KEY) && flag(TOGGLE_KEY) }
+    function on() { return flag(ENABLED_KEY) && flag(TOGGLE_KEY) && flag(OTHER_DEFAULTS_KEY) }
 
     function readSize() {
       try {

@@ -2290,6 +2290,9 @@ const SETTINGS_CSS = `
 .dmk-opt__persist[hidden] { display: none; }
 .dmk-opt__persist-text { font-size: 12px; color: var(--dsw-alias-label-secondary); }
 .dmk-opt__persist .dmk-switch:disabled { opacity: .5; cursor: not-allowed; }
+/* 壁纸引擎等插件把设置窗口清成透明时，本页（连同只装着本页的那几层容器）垫上官方底色。
+   只管滑块设置这一页：宿主的面板外框与左侧导航不带这个属性，不受影响。 */
+[data-dmk-opaque="1"] { background: var(--dsw-alias-bg-layer-2); }
 
 /* One row per skin: a 46px swatch that says what the skin looks like, the name
    and the note, then that skin's own 264px rail. Clicking the label area picks
@@ -3816,6 +3819,208 @@ body[data-ds-dark-theme] .dmk-settings__author-name {
   margin: 0; font-size: 11px; line-height: 17px;
   color: color-mix(in srgb, var(--dsw-alias-state-error-primary, #e5484d) 62%, var(--dsw-alias-label-tertiary, #7d8a9c));
 }
+
+/* ---- 「其他设置」F 方案 + 顶部搜索（0.0.111） ----
+   实机 DSH 设置面板 824×800：左栏 212，options 内边距 24，内容宽度 564。
+   这里按 564px 排：常用 3 项 → 更多设置折叠 → 危险区域折叠；顶部搜索按 G 方案。
+   全部使用宿主 token，深 / 浅色都跟宿主走；卡片底色沿用 --dmk-solid-layer-1。 */
+.dmk-other { display: flex; flex-direction: column; min-width: 0; }
+.dmk-other [hidden] { display: none !important; }
+/* 其他设置：上方标题 + 标签栏固定，只有搜索 / 开关内容在下面独立滚动。
+   宿主的 .options 平时自己滚，切到 other 时加 .dmk-other-scroll-host 把它锁成
+   固定高度的纵向 flex；滚动条收在内容区右侧（与皮肤 / 导入页的宿主锁同款思路）。 */
+.dmk-other-scroll-host {
+  overflow: hidden !important; display: flex !important; flex-direction: column;
+  min-height: 0; height: 100%;
+}
+.dmk-other-scroll-host .dmk-settings {
+  flex: 1 1 auto; height: 100%; min-height: 0;
+  display: flex; flex-direction: column;
+}
+.dmk-other-scroll-host .dmk-settings__head,
+.dmk-other-scroll-host .dmk-settings__tabs { flex: 0 0 auto; }
+.dmk-other-scroll-host .dmk-settings__panel[data-panel="other"] {
+  flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;
+}
+.dmk-other-scroll-host .dmk-other {
+  flex: 1 1 auto; min-height: 0;
+  overflow-y: auto; overflow-x: hidden;
+  padding-right: 2px; padding-bottom: 2px;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dsh-scrollbar-thumb, color-mix(in srgb, var(--dsw-alias-label-tertiary, #7d8a9c) 58%, transparent)) transparent;
+  overscroll-behavior: contain;
+}
+/* .dmk-other 本身是纵向 flex；不钉住子项的话，折叠组（overflow:hidden）会被压扁，
+   内容不是滚而是被挤/裁掉。全部按自然高度排，超出就交给上面的 overflow-y:auto。 */
+.dmk-other-scroll-host .dmk-other > * { flex: 0 0 auto; }
+.dmk-other-scroll-host .dmk-other::-webkit-scrollbar { width: 10px; }
+.dmk-other-scroll-host .dmk-other::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.dmk-other-scroll-host .dmk-other::-webkit-scrollbar-track { background: transparent; }
+.dmk-other-scroll-host .dmk-other::-webkit-scrollbar-thumb {
+  background: var(--dsh-scrollbar-thumb, color-mix(in srgb, var(--dsw-alias-label-tertiary, #7d8a9c) 58%, transparent));
+  border: 2px solid transparent; border-radius: 999px; background-clip: padding-box;
+}
+.dmk-other-scroll-host .dmk-other::-webkit-scrollbar-thumb:hover {
+  background: var(--dsh-scrollbar-thumb-hover, color-mix(in srgb, var(--dsw-alias-label-tertiary, #7d8a9c) 78%, transparent));
+  background-clip: padding-box;
+}
+.dmk-other__search {
+  display: flex; align-items: center; gap: 8px;
+  height: 38px; padding: 0 11px;
+  background: var(--dmk-solid-layer-1, transparent);
+  border: 1px solid var(--dsw-alias-border-l3, rgba(0, 0, 0, .12));
+  border-radius: 12px;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.dmk-other__search:focus-within {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary, #5b8cff) 55%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dsw-alias-state-business-primary, #5b8cff) 12%, transparent);
+}
+.dmk-other__search-icon { display: inline-flex; flex: none; color: var(--dsw-alias-label-tertiary, #7d8a9c); }
+.dmk-other__search-icon svg { width: 15px; height: 15px; }
+.dmk-other__search-input {
+  flex: 1; min-width: 0; padding: 0; border: 0; outline: 0;
+  background: transparent; color: var(--dsw-alias-label-primary, #eef2f8);
+  font: inherit; font-size: 13px; line-height: 20px;
+  -webkit-appearance: none; appearance: none;
+}
+.dmk-other__search-input::placeholder { color: var(--dsw-alias-label-tertiary, #7d8a9c); }
+.dmk-other__search-input::-webkit-search-cancel-button { display: none; }
+.dmk-other__search-kbd {
+  flex: none; font-size: 10px; line-height: 16px; padding: 0 5px; border-radius: 5px;
+  color: var(--dsw-alias-label-tertiary, #7d8a9c);
+  border: 1px solid var(--dsw-alias-border-l3, rgba(0, 0, 0, .12));
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+.dmk-other__search-clear {
+  flex: none; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 7px;
+  display: inline-grid; place-items: center; cursor: pointer;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  color: var(--dsw-alias-label-secondary, #9aa8bd); font-size: 15px; line-height: 1;
+}
+.dmk-other__search-clear:hover { background: color-mix(in srgb, currentColor 13%, transparent); color: var(--dsw-alias-label-primary, #eef2f8); }
+.dmk-other__meta {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 4px; font-size: 11px; line-height: 16px;
+  color: var(--dsw-alias-label-tertiary, #7d8a9c);
+}
+.dmk-other__meta-label { font-size: 11px; }
+.dmk-other__count { font-size: 11px; font-variant-numeric: tabular-nums; }
+.dmk-f-list {
+  background: var(--dmk-solid-layer-1, transparent);
+  border: 1px solid var(--dsw-alias-border-l3, rgba(0, 0, 0, .12));
+  border-radius: 14px; overflow: hidden;
+}
+.dmk-f-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 11px; cursor: default;
+  transition: opacity .15s ease;
+}
+.dmk-f-row + .dmk-f-row { border-top: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
+.dmk-f-row.is-disabled { opacity: .55; cursor: default; }
+.dmk-f-row__icon {
+  flex: none; width: 28px; height: 28px; border-radius: 8px;
+  display: inline-grid; place-items: center;
+  color: var(--dsw-alias-label-secondary, #9aa8bd);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+}
+.dmk-f-row__icon svg { width: 14px; height: 14px; }
+.dmk-tone-teal { color: #0f8c96; background: color-mix(in srgb, #0f8c96 11%, transparent); border-color: color-mix(in srgb, #0f8c96 18%, transparent); }
+.dmk-tone-violet { color: #7652c8; background: color-mix(in srgb, #7652c8 11%, transparent); border-color: color-mix(in srgb, #7652c8 18%, transparent); }
+.dmk-tone-blue { color: #3565c8; background: color-mix(in srgb, #3565c8 11%, transparent); border-color: color-mix(in srgb, #3565c8 18%, transparent); }
+.dmk-tone-amber { color: #b87713; background: color-mix(in srgb, #b87713 12%, transparent); border-color: color-mix(in srgb, #b87713 20%, transparent); }
+.dmk-tone-danger { color: var(--dsw-alias-state-error-primary, #e5484d); background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #e5484d) 12%, transparent); border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary, #e5484d) 22%, transparent); }
+body[data-ds-dark-theme] .dmk-tone-teal { color: #8cebf1; background: rgba(103, 220, 231, .095); border-color: rgba(103, 220, 231, .14); }
+body[data-ds-dark-theme] .dmk-tone-violet { color: #c4b5ff; background: rgba(157, 131, 255, .11); border-color: rgba(157, 131, 255, .15); }
+body[data-ds-dark-theme] .dmk-tone-blue { color: #9fb9ff; background: rgba(91, 140, 255, .11); border-color: rgba(91, 140, 255, .15); }
+body[data-ds-dark-theme] .dmk-tone-amber { color: #ffd18a; background: rgba(245, 165, 36, .1); border-color: rgba(245, 165, 36, .14); }
+.dmk-f-row__main { flex: 1; min-width: 0; }
+.dmk-f-row__name {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 5px 6px;
+  font-size: 14px; line-height: 21px; font-weight: 500;
+  color: var(--dsw-alias-label-primary, #eef2f8);
+}
+.dmk-f-row__desc {
+  margin-top: 1px; font-size: 12px; line-height: 18px;
+  color: var(--dsw-alias-label-tertiary, #7d8a9c);
+}
+.dmk-f-row__side { flex: none; display: flex; align-items: center; gap: 8px; }
+.dmk-f-exp {
+  margin-top: 6px;
+  background: var(--dmk-solid-layer-1, transparent);
+  border: 1px solid var(--dsw-alias-border-l3, rgba(0, 0, 0, .12));
+  border-radius: 14px; overflow: hidden;
+}
+.dmk-f-exp__head {
+  width: 100%; border: 0; background: transparent; cursor: pointer;
+  display: flex; align-items: center; gap: 9px;
+  padding: 7px 12px; text-align: left;
+  color: var(--dsw-alias-label-primary, #eef2f8);
+}
+.dmk-f-exp__head:hover { background: color-mix(in srgb, currentColor 3%, transparent); }
+.dmk-f-exp__icon {
+  flex: none; width: 26px; height: 26px; border-radius: 8px;
+  display: inline-grid; place-items: center;
+  color: var(--dsw-alias-label-secondary, #9aa8bd);
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+.dmk-f-exp__icon svg { width: 13px; height: 13px; }
+.dmk-f-exp__title {
+  font-size: 13px; line-height: 20px; font-weight: 500;
+  color: var(--dsw-alias-label-primary, #eef2f8); white-space: nowrap;
+}
+.dmk-f-exp__sum {
+  margin-left: 2px; font-size: 11px; line-height: 16px;
+  color: var(--dsw-alias-label-tertiary, #7d8a9c);
+}
+.dmk-f-exp__dots { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.dmk-f-exp__dot { width: 5px; height: 5px; border-radius: 50%; background: color-mix(in srgb, currentColor 24%, transparent); }
+.dmk-f-exp__dot.is-on { background: var(--dsw-alias-state-business-primary, #5b8cff); }
+.dmk-f-exp__chevron {
+  margin-left: 4px; display: inline-flex; color: var(--dsw-alias-label-tertiary, #7d8a9c);
+  transition: transform .18s ease;
+}
+.dmk-f-exp__chevron svg { width: 14px; height: 14px; }
+.dmk-f-exp.is-open .dmk-f-exp__chevron { transform: rotate(180deg); }
+.dmk-f-exp__body { padding: 0 7px 5px; }
+.dmk-f-list--inner {
+  background: color-mix(in srgb, currentColor 3%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 6%, transparent);
+  border-radius: 11px;
+}
+.dmk-f-exp--danger {
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #e5484d) 6%, var(--dmk-solid-layer-1, transparent));
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary, #e5484d) 24%, transparent);
+}
+.dmk-f-exp--danger .dmk-f-exp__head:hover { background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #e5484d) 5%, transparent); }
+.dmk-f-exp--danger .dmk-f-exp__icon { color: var(--dsw-alias-state-error-primary, #e5484d); background: color-mix(in srgb, var(--dsw-alias-state-error-primary, #e5484d) 11%, transparent); }
+.dmk-f-exp--danger .dmk-f-exp__title { color: color-mix(in srgb, var(--dsw-alias-state-error-primary, #e5484d) 78%, var(--dsw-alias-label-primary, #eef2f8)); }
+.dmk-f-exp--danger .dmk-f-exp__sum { color: color-mix(in srgb, var(--dsw-alias-state-error-primary, #e5484d) 42%, var(--dsw-alias-label-tertiary, #7d8a9c)); }
+/* 完全权限已开启时，只把摘要里的状态字「已开启」染成主题强调蓝；前面的说明保持原色。 */
+.dmk-f-exp--danger.is-on .dmk-f-exp__state { color: var(--dsw-alias-state-business-primary, #5b8cff); font-weight: 500; }
+.dmk-f-exp--danger .dmk-f-exp__chevron { color: color-mix(in srgb, var(--dsw-alias-state-error-primary, #e5484d) 55%, var(--dsw-alias-label-tertiary, #7d8a9c)); }
+.dmk-f-danger { padding: 2px 4px 4px; }
+.dmk-f-row--danger { align-items: flex-start; cursor: default; padding: 8px 8px 8px; }
+.dmk-f-row--danger .dmk-f-row__name { font-size: 13.5px; line-height: 20px; }
+.dmk-f-row--danger .dmk-f-row__desc { font-size: 11.5px; line-height: 17.5px; color: color-mix(in srgb, var(--dsw-alias-state-error-primary, #e5484d) 24%, var(--dsw-alias-label-secondary, #9aa8bd)); }
+.dmk-f-row--danger > .dmk-switch { margin-top: 1px; }
+.dmk-f-danger .dmk-opt__persist {
+  margin-top: 8px; padding: 8px 8px 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 9%, transparent);
+}
+.dmk-f-danger .dmk-danger-zone__note { margin: 8px 8px 4px; }
+.dmk-other__empty {
+  margin-top: 10px; padding: 28px 12px; text-align: center;
+  border: 1px dashed var(--dsw-alias-border-l3, rgba(0, 0, 0, .12));
+  border-radius: 13px; color: var(--dsw-alias-label-tertiary, #7d8a9c);
+  font-size: 12px; line-height: 18px;
+}
+.dmk-other__empty-title { display: block; margin-bottom: 3px; color: var(--dsw-alias-label-primary, #eef2f8); font-weight: 500; }
+.dmk-other__empty .dmk-settings__ghost { margin-top: 10px; }
+.dmk-other .dmk-settings__note { margin-top: 6px; }
+
 .dmk-modal {
   position: fixed; inset: 0; z-index: 2147483000;
   display: flex; align-items: center; justify-content: center; padding: 24px;
@@ -5489,7 +5694,10 @@ const BUILTIN_SKIN_COUNT = SKIN_ORDER.length
 const SKIN_STORAGE = {
   enabled: 'dsh-model-deck:skin-enabled',
   skin: 'dsh-model-deck:skin',
-  merge: 'dsh-model-deck:merge-models',
+  // v2：合并模型默认改为关闭。旧键在首次运行时会自动写入旧默认值 '1'，
+  // 无法分辨「旧默认」和「用户手动开启」；所以换新键让新默认生效一次。
+  // 之后这里只会被用户的显式操作改写，跨版本更新保持不变。
+  merge: 'dsh-model-deck:merge-models:v2',
   // Deliberately not versioned: the user's explicit restart-feature choice
   // survives plugin updates, unlike the safety-reset full-access switch.
   restart: 'dsh-model-deck:restart-feature',
@@ -5499,7 +5707,13 @@ const SKIN_STORAGE = {
   hideDiscovered: 'dsh-model-deck:hide-discovered-groups',
   // 记忆窗口大小同样是用户的明确选择，跨升级保留；尺寸本身存在下面的键里。
   rememberWindowSize: 'dsh-model-deck:remember-window-size',
+  fullAccessPersist: 'dsh-model-deck:full-access-persist',
 }
+/* 0.0.112：其他设置的所有开关（含危险区的「重启后仍然开启」）一次性回到默认关闭。
+   老版本可能已把旧默认 / 用户选择写成 '1'，单靠改代码里的默认值区分不了；
+   所以用这个**不带版本号**的标记只复位一次：首次运行本版时写 '0' 并落标记，
+   之后用户改的开关状态跨版本一直记忆。以后若还要再复位，换 v2 标记，别改这个。 */
+const OTHER_DEFAULTS_KEY = 'dsh-model-deck:other-defaults:v1'
 /* 窗口尺寸记录。启动脚本（index.js 注入、页面首帧前跑）读的是同一个键，
    所以键名和格式两边必须一致：{"width":N,"height":N}（内容区 CSS 像素）。 */
 const WINDOW_SIZE_KEY = 'dsh-model-deck:window-size'
@@ -5541,7 +5755,7 @@ const FUSE_STORAGE = 'dsh-model-deck:fuse'
 // fuse trip, so shipping a fix does not need the user to clear storage by hand.
 // 「关于作者」页显示的版本号就是它，所以它必须和 package.json 的 version 一致 ——
 // 每次发版后跑 v195-client-build-drift-check-20261213.mjs 复核一次。
-const CLIENT_BUILD = '0.0.106'
+const CLIENT_BUILD = '0.0.114'
 
 const FUSE_WINDOW_MS = 8000
 const FUSE_FAULT_LIMIT = 5
@@ -5703,8 +5917,9 @@ const skinListeners = new Set()
 function readSkinState() {
   let enabled = true
   let skin = 'planet'
-  // 合并模型是第二个开关，独立记忆；它只是模型列表的折叠方式，默认开。
-  let merge = true
+  // 合并模型是第二个开关，独立记忆；它只是模型列表的折叠方式，默认关。
+  // 新键 v2 首次运行写 '0'；用户手动打开后写 '1'，后续升级不会重置。
+  let merge = false
   // 重启入口是危险动作，默认关闭；用户打开后长期记忆，插件升级也不会重置。
   let restart = false
   // 隐藏「新会话」按钮会改宿主侧栏，默认必须关闭：装上插件不等于同意改界面。
@@ -5715,6 +5930,15 @@ function readSkinState() {
   // 记忆窗口大小会改宿主窗口，默认必须关闭：装上插件不等于同意替你定窗口尺寸。
   let rememberWindowSize = false
   try {
+    if (window.localStorage.getItem(OTHER_DEFAULTS_KEY) !== '1') {
+      window.localStorage.setItem(SKIN_STORAGE.merge, '0')
+      window.localStorage.setItem(SKIN_STORAGE.restart, '0')
+      window.localStorage.setItem(SKIN_STORAGE.hideNewSession, '0')
+      window.localStorage.setItem(SKIN_STORAGE.hideDiscovered, '0')
+      window.localStorage.setItem(SKIN_STORAGE.rememberWindowSize, '0')
+      window.localStorage.setItem(SKIN_STORAGE.fullAccessPersist, '0')
+      window.localStorage.setItem(OTHER_DEFAULTS_KEY, '1')
+    }
     const e = window.localStorage.getItem(SKIN_STORAGE.enabled)
     const s = window.localStorage.getItem(SKIN_STORAGE.skin)
     const m = window.localStorage.getItem(SKIN_STORAGE.merge)
@@ -5727,7 +5951,7 @@ function readSkinState() {
     // remembered `user-…` id here; loadUserSkins() drops it later if the folder
     // was removed while the app was closed.
     if (s !== null && (SKIN_ORDER.includes(s) || s.indexOf('user-') === 0)) skin = s
-    if (m === '0') merge = false
+    if (m === '1') merge = true
     if (r === '1') restart = true
     if (h === '1') hideNewSession = true
     if (d === '1') hideDiscovered = true
@@ -6014,6 +6238,14 @@ function updateSkinState(patch) {
     } else {
       releaseAllRails()
       unfoldAllMenus()
+      // 总开关关掉时「隐藏自动发现的模型组」也要立刻失效（记忆保留）：
+      // 菜单若还开着，把被它藏掉的组还原出来；否则这些组会一直 display:none，
+      // 直到下一次重扫——而总开关关掉后 observer 不再认领菜单。
+      if (typeof document !== 'undefined') {
+        for (const surface of document.querySelectorAll(SURFACE_SELECTOR)) {
+          try { applyDiscoveredGroups(surface) } catch { /* 重排失败不能拦住总开关 */ }
+        }
+      }
       // 总开关关掉（含保险丝自动关闭）时，危险功能必须一起关掉并恢复原默认权限。
       if (fullAccessState.on || readFullAccessRecord() !== null) void setFullAccess(false)
     }
@@ -6221,7 +6453,7 @@ function service(name) {
 const FULL_ACCESS_KEY = 'dsh-model-deck:full-access'
 /* 「重启后仍然开启」开关自己的记忆：默认关（'0'），但它本身跨重启 / 跨升级保留。
    只有用户**手动**取消勾选完全权限时才会被写回 '0'。 */
-const FULL_ACCESS_PERSIST_KEY = 'dsh-model-deck:full-access-persist'
+const FULL_ACCESS_PERSIST_KEY = SKIN_STORAGE.fullAccessPersist
 const FULL_ACCESS_PRESET = 'danger-full-access'
 const FULL_ACCESS_FALLBACK = 'workspace-write'
 const FULL_ACCESS_COUNTDOWN = 6
@@ -7784,7 +8016,9 @@ const DISCOVERED_LABEL = /\(modlens vision\)/i
 const DISCOVERED_ID = /^(?:modlens-|deepseek-modlens$)/
 
 function hideDiscoveredGroups() {
-  return skinState.hideDiscovered === true
+  // 和 mergeModels() / restartFeatureOn() 同口径：总开关关掉时这一项不生效，
+  // 记忆还在，但不能继续把模型组藏起来。
+  return skinState.enabled === true && skinState.hideDiscovered === true
 }
 
 /** 目录里那些自动发现组的显示名（一次快照，别在每个组上各读一次）。 */
@@ -7985,6 +8219,184 @@ function focusPaneContent(container) {
   container.focus({ preventScroll: true })
 }
 
+/* ---- 透明背景适配（壁纸引擎等插件）--------------------------------------
+   那些插件会把设置窗口的底色清成透明，让壁纸透出来。本页（滑块设置）跟着变透明之后
+   文字会直接压在壁纸上，所以检测到「从本页一路往上全是透明」时，给自己垫一层官方底色。
+   只动滑块设置这一页，宿主其它界面一律不管。 */
+const OPAQUE_ATTR = 'data-dmk-opaque'
+/* 官方设置面板底色 --dsw-alias-bg-layer-2 的实际取值：浅色 #fff，深色 #2c2c2e。 */
+const OPAQUE_LIGHT = '#ffffff'
+const OPAQUE_DARK = '#2c2c2e'
+
+/** 解析计算后的背景色透明度；认不出来就当不透明（宁可不动，也不乱改）。 */
+function alphaOf(color) {
+  if (typeof color !== 'string' || color === '') return 1
+  if (color === 'transparent') return 0
+  const rgb = /rgba?\(([^)]+)\)/.exec(color)
+  if (rgb !== null) {
+    const parts = rgb[1].split(',')
+    return parts.length >= 4 ? Number(parts[3].trim()) : 1
+  }
+  const srgb = /color\(srgb\s+([^)]+)\)/.exec(color)
+  if (srgb !== null) {
+    const slash = srgb[1].split('/')
+    return slash.length >= 2 ? Number(slash[1].trim()) : 1
+  }
+  return 1
+}
+
+/**
+ * 本页背后是不是透的。
+ *
+ * 只检查「从本页到设置面板这一层」这一段：壁纸引擎把壁纸画在应用**内部**的画布上，面板被
+ * 清成透明之后壁纸就透出来，而更外层的应用外壳仍然是不透明底色 —— 一路查到 `<html>` 会在
+ * 那里误判成「不透」（第一版就是这么写的，实测重启后仍然透明）。
+ *
+ * 「面板这一层」不靠 `position: fixed` 认（那些插件会重排设置窗口的定位），而是靠结构：
+ * 第一个「还有子元素不包含本页」的祖先就是面板（它多出左侧那列导航）。查到它为止，这段
+ * 路上没有一层是足够不透明的，就说明本页确实透。
+ */
+function backdropIsTransparent(root) {
+  // 从 root 的**父元素**开始：我们自己垫的那层底色不能算数，否则适配完下一次复查会看到
+  // 自己不透明、又把它撤掉，来回抖动。
+  let node = root.parentElement
+  while (node !== null) {
+    // 我们自己垫过底色的那一层同样不能算数（同一个原因）。
+    // 0.9 以上就当「基本不透明」：那种面板壁纸几乎透不出来，没必要再垫一层。
+    if (!node.hasAttribute(OPAQUE_ATTR)
+      && alphaOf(window.getComputedStyle(node).backgroundColor) >= 0.9) return false
+    const outside = Array.from(node.children).some((child) => !child.contains(root))
+    if (outside) return true
+    if (node === document.documentElement) break
+    node = node.parentElement
+  }
+  return true
+}
+
+/**
+ * 要垫底色的那几层：本页自己 + 往上「只装着本页」的祖先 + **设置面板本身**。
+ *
+ * 面板里包着我们的选项容器、内边距那一层也得垫，否则壁纸会从内容的四周透出来；再往上
+ * 第一个「还有子元素不包含本页」的祖先就是**设置面板**（它多出左侧那列导航）—— 它也要垫，
+ * 这样整个设置页（左导航 + 右侧内容）才是统一的官方底色。到面板为止，再往上的遮罩不动，
+ * 应用背后的界面照样透出壁纸。body / html 永远不碰。
+ */
+function opaqueTargets(root) {
+  const targets = [root]
+  let node = root.parentElement
+  while (node !== null) {
+    const outside = Array.from(node.children).some((child) => !child.contains(root))
+    if (outside) {
+      targets.push(node)
+      // 面板里「不包含本页」的直接子元素（左导航那一列、以及面板自己的页眉）也一起垫上：
+      // 它们自己带着背景（实测导航列是一层 #36373c → #2b2c31 的渐变），画在我们垫的底色
+      // 之上，不垫就会和官方底色对不上。只到直接子元素为止 —— 导航里每一项自己的底色
+      // （选中项的青色高亮）保持原样。
+      for (const child of Array.from(node.children)) {
+        if (!child.contains(root)) targets.push(child)
+      }
+      break
+    }
+    if (node === document.body || node === document.documentElement) break
+    targets.push(node)
+    node = node.parentElement
+  }
+  return targets
+}
+
+/** 我们垫过底色的元素；撤的时候按同一批撤掉。 */
+let opaqueTouched = []
+/** 适配那一刻官方底色 token 是不是半透明 —— 是的话它可以当「玻璃效果还开着」的信号。 */
+let opaqueTokenSignal = false
+
+/** 量官方底色 token 当前解析出来的透明度（用一个屏幕外的探针元素）。 */
+let opaqueProbe = null
+function tokenAlpha() {
+  if (opaqueProbe === null || !opaqueProbe.isConnected) {
+    opaqueProbe = document.createElement('span')
+    opaqueProbe.setAttribute('aria-hidden', 'true')
+    opaqueProbe.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;pointer-events:none;'
+    document.body.appendChild(opaqueProbe)
+  }
+  opaqueProbe.style.background = 'var(--dsw-alias-bg-layer-2)'
+  return alphaOf(window.getComputedStyle(opaqueProbe).backgroundColor)
+}
+
+function clearOpaqueBackdrop() {
+  for (const element of opaqueTouched) {
+    element.removeAttribute(OPAQUE_ATTR)
+    element.style.removeProperty('background')
+  }
+  opaqueTouched = []
+  opaqueTokenSignal = false
+}
+
+/**
+ * 本页是不是已经被宿主收起来了（切到别的设置页）。
+ *
+ * 只看 `getClientRects()` 不够：宿主可能用 `visibility: hidden` 之类把它藏起来，那种元素
+ * 仍然有 rect。不查 `opacity` —— 那些插件本来就可能给面板设透明度，不能因此误判成隐藏。
+ */
+function rootIsHidden(root) {
+  if (root.getClientRects().length === 0) return true
+  let node = root
+  while (node !== null && node !== document.body) {
+    const style = window.getComputedStyle(node)
+    if (style.display === 'none' || style.visibility === 'hidden') return true
+    node = node.parentElement
+  }
+  return false
+}
+
+/**
+ * 垫底色用的官方色值，**钉死常量**，不再读任何 token。
+ *
+ * 官方设置面板的底色是 `--dsw-alias-bg-layer-2`（深色 `--dsw-static-neutral-bluish-850` =
+ * `#2c2c2e`，浅色 `-00` = `#ffffff`）。但那些插件会把这些 token 换成自己的玻璃色（实测
+ * 全局和本页的 `--dsw-alias-bg-layer-2` 都被换成了半透明 `color-mix`），读 token 只会拿到
+ * 插件的颜色。所以直接用官方色值，按 `body[data-ds-dark-theme]` 选深浅。
+ *
+ * 这个值是拿「关掉壁纸引擎后的设置页截图」逐点采样核对过的：弹窗内导航区与内容区全部是
+ * `#2c2c2e`。
+ */
+function opaqueColor() {
+  const dark = document.body !== null && document.body.hasAttribute('data-ds-dark-theme')
+  return dark ? OPAQUE_DARK : OPAQUE_LIGHT
+}
+
+function syncOpaqueBackdrop(root) {
+  if (root === null || root === undefined || !root.isConnected) return
+  // 本页被宿主隐藏（切到别的设置页）时必须撤掉：垫底色的那几层是宿主的容器，
+  // 不撤就会漏到别的设置页上。
+  const hidden = rootIsHidden(root)
+  // 面板也被我们垫上之后，检测会跳过我们垫过的层，光靠它就看不出插件什么时候关掉了。
+  // 所以适配过一次之后，改用「官方底色 token 还是不是半透明」当作玻璃效果还在不在的信号。
+  const walk = backdropIsTransparent(root)
+  const tokenTranslucent = tokenAlpha() < 0.999
+  const glassOn = opaqueTouched.length === 0
+    ? walk
+    : (walk && (!opaqueTokenSignal || tokenTranslucent))
+  if (hidden || !glassOn) {
+    clearOpaqueBackdrop()
+    return
+  }
+  const targets = opaqueTargets(root)
+  const color = opaqueColor()
+  opaqueTokenSignal = tokenTranslucent
+  for (const element of targets) {
+    element.setAttribute(OPAQUE_ATTR, '1')
+    // 那些插件往往用 `!important` 把容器的底色清成透明，普通内联样式压不过它。
+    element.style.setProperty('background', color, 'important')
+  }
+  opaqueTouched = targets
+  // 垫上之后量一次实际效果：token 可能是半透明的 color-mix（实测 20% 不透明），
+  // 不够不透明就整批换成官方色值。
+  if (alphaOf(window.getComputedStyle(targets[0]).backgroundColor) < 0.999) {
+    const solid = opaqueColor()
+    for (const element of targets) element.style.setProperty('background', solid, 'important')
+  }
+}
+
 /**
  * Paint the deck: at most one provider is open. The open provider's models
  * replace the caption list, and its caption moves out of the scroll viewport
@@ -8069,13 +8481,32 @@ function rebuild(menu, state, template, providers, signature) {
     row.addEventListener('click', (event) => {
       event.preventDefault()
       event.stopPropagation()
-      // 宿主重渲染后这一行可能还指着旧提供方：那种情况下点了什么都不动。宁可重扫一遍，
-      // 让 ensureSurface 把这批行换成对着新提供方的。
-      if (!state.groups.includes(provider.group)) {
+      // 宿主重渲染后这一行可能还指着旧提供方：旧 group 已断开、或者 state 已被
+      // ensureSurface 换成新的一批。旧版这里只 `scan(); return`，第一次点击被吞掉。
+      // 现在重扫后按标签 / 序号找到新 group，并在**同一次点击**里直接 toggle。
+      let live = states.get(menu)
+      let target = provider.group
+      const stale = live === undefined
+        || live !== state
+        || !menu.isConnected
+        || !target.isConnected
+        || live.groups.indexOf(target) === -1
+        || live.rows.get(target) !== row
+      if (stale) {
         scan()
-        return
+        live = states.get(menu)
+        if (live === undefined || !menu.isConnected) return
+        target = null
+        for (const [group, label] of live.labels) {
+          if (label === provider.label) { target = group; break }
+        }
+        if (target === null && typeof provider.index === 'number') {
+          const byIndex = live.groups[provider.index]
+          if (byIndex !== undefined) target = byIndex
+        }
+        if (target === null || !target.isConnected) return
       }
-      toggle(menu, state, provider.group)
+      toggle(menu, live, target)
     })
     state.rows.set(provider.group, row)
     state.labels.set(provider.group, provider.label)
@@ -11223,7 +11654,7 @@ function ensureSurface(surface) {
     const repeat = seen.get(label) ?? 0
     seen.set(label, repeat + 1)
     if (repeat > 0) label = `${label} ${repeat + 1}`
-    return { group, label, count: group.querySelectorAll(ROW_SELECTOR).length }
+    return { group, label, count: group.querySelectorAll(ROW_SELECTOR).length, index }
   })
   const signature = providers.map((provider) => `${provider.label}#${provider.count}`).join('§')
 
@@ -11235,13 +11666,30 @@ function ensureSurface(surface) {
   const intact = state.back !== null && state.back.isConnected
     && state.header !== null && state.header.isConnected
     && state.rows.size === groups.length
-    && groups.every((group) => state.rows.has(group))
+    && groups.every((group) => {
+      const row = state.rows.get(group)
+      return row !== undefined && row.isConnected && row.parentElement === menu
+    })
+  const expandedLabel = state.expanded === null
+    ? null
+    : (state.labels.get(state.expanded) ?? providerLabel(state.expanded))
   if (!intact || state.signature !== signature || state.template !== template) {
     rebuild(menu, state, template, providers, signature)
   }
 
   state.groups = groups
-  if (state.expanded !== null && !groups.includes(state.expanded)) state.expanded = null
+  if (state.expanded !== null && !groups.includes(state.expanded)) {
+    // 宿主换掉了提供方节点：按标签把「当前展开的提供方」接到新节点上，
+    // 这样重渲染后不会突然收起，也不会把展开状态留在已断开的旧节点上。
+    let nextExpanded = null
+    if (expandedLabel !== null) {
+      for (const group of groups) {
+        const label = state.labels.get(group) ?? providerLabel(group)
+        if (label === expandedLabel) { nextExpanded = group; break }
+      }
+    }
+    state.expanded = nextExpanded
+  }
   if (state.width === 0) {
     // Same window as clampWidth(): below PANE_MIN_WIDTH the list would clip, and
     // the host's own 420px ceiling still applies on a wide screen.
@@ -11481,6 +11929,7 @@ function start() {
   if (window.__DMK_PROBE__ === true) {
     window.__dmkDeck = {
       scan, pressEscape, layout,
+      syncOpaqueBackdrop, backdropIsTransparent, alphaOf,
       effort: () => effortModel(),
       directory: () => directoryFor(),
       session: () => mainSessionId(),
@@ -12674,28 +13123,33 @@ function makeSettingsSection(React) {
       // 滑轨重画一遍。这一行与滑轨无关，单独画。
       const syncFullAccessRow = () => {
         const state = getSkinState()
-        const danger = root.querySelector('.dmk-opt[data-opt="full-access"]')
+        const danger = root.querySelector('.dmk-f-row[data-opt="full-access"]')
         if (danger === null) return
-        const check = danger.querySelector('.dmk-check')
-        const stateText = danger.querySelector('.dmk-opt__state')
+        const sw = danger.querySelector('.dmk-switch')
+        const summary = root.querySelector('[data-fsum="danger"]')
+        const summaryState = summary === null ? null : summary.querySelector('[data-fstate="danger"]')
         const available = fullAccessState.supported !== false && fullAccessState.writable !== false
         const active = fullAccessState.on === true && available
-        danger.classList.toggle('is-off', !available || fullAccessState.busy)
-        if (check !== null) {
-          check.setAttribute('aria-checked', active ? 'true' : 'false')
-          check.disabled = !state.enabled || !available || fullAccessState.busy
+        const dangerExp = danger.closest('.dmk-f-exp--danger')
+        if (dangerExp !== null) dangerExp.classList.toggle('is-on', active)
+        danger.classList.toggle('is-disabled', !state.enabled || !available || fullAccessState.busy)
+        if (sw !== null) {
+          sw.setAttribute('aria-checked', active ? 'true' : 'false')
+          sw.classList.toggle('is-on', active)
+          sw.disabled = !state.enabled || !available || fullAccessState.busy
         }
-        if (stateText !== null) {
-          stateText.textContent = !available
+        if (summaryState !== null) {
+          const stateLabel = !available
             ? (fullAccessState.supported === false ? '当前部署不支持' : '不可写')
             : fullAccessState.busy
               ? '保存中…'
               : fullAccessState.error !== ''
                 ? fullAccessState.error
                 : (active ? '已开启' : '已关闭')
+          summaryState.textContent = stateLabel
         }
         // 「重启后仍然开启」只在勾选启用之后才出现。
-        const persist = danger.querySelector('.dmk-opt__persist')
+        const persist = root.querySelector('.dmk-opt__persist')
         if (persist !== null) {
           persist.hidden = !active
           const sw = persist.querySelector('.dmk-switch')
@@ -12707,9 +13161,187 @@ function makeSettingsSection(React) {
           }
         }
       }
+
+      // ---- 其他设置：F 方案 + 顶部搜索（0.0.111） ----
+      const otherPanel = root.querySelector('.dmk-settings__panel[data-panel="other"]')
+      const otherSearch = otherPanel === null ? null : otherPanel.querySelector('.dmk-other__search-input')
+      const otherRows = otherPanel === null ? [] : Array.from(otherPanel.querySelectorAll('[data-frow]'))
+      const otherCommon = otherPanel === null ? null : otherPanel.querySelector('[data-fexp="common"]')
+      const otherMore = otherPanel === null ? null : otherPanel.querySelector('[data-fexp="more"]')
+      const otherDanger = otherPanel === null ? null : otherPanel.querySelector('[data-fexp="danger"]')
+      const otherEmpty = otherPanel === null ? null : otherPanel.querySelector('.dmk-other__empty')
+      let otherQuery = ''
+      let otherCommonOpen = true
+      let otherMoreOpen = true
+      let otherDangerOpen = false
+
+      // 其他设置内部滚动：锁定宿主 options 的高度，让标题 / 标签固定，内容在
+      // .dmk-other 里滚，滚动条也就落在内容区右侧而不是宿主设置页最外沿。
+      let otherScrollHost = root.parentElement
+      for (let el = otherScrollHost; el !== null; el = el.parentElement) {
+        const overflowY = window.getComputedStyle(el).overflowY
+        if (overflowY === 'auto' || overflowY === 'scroll') { otherScrollHost = el; break }
+      }
+      let otherHostLocked = false
+      const lockOtherHost = () => {
+        if (otherScrollHost === null || otherHostLocked) return
+        otherScrollHost.classList.add('dmk-other-scroll-host')
+        otherHostLocked = true
+      }
+      const unlockOtherHost = () => {
+        if (otherScrollHost === null || !otherHostLocked) return
+        otherScrollHost.classList.remove('dmk-other-scroll-host')
+        otherHostLocked = false
+      }
+
+      function applyOtherFilter() {
+        if (otherPanel === null) return
+        const q = otherQuery.trim().toLowerCase()
+        const searching = q !== ''
+        const matched = new Map()
+        for (const row of otherRows) {
+          const hay = ((row.getAttribute('data-fsearch') || '') + ' ' + row.textContent).toLowerCase()
+          matched.set(row, !searching || hay.includes(q))
+        }
+        const commonRows = otherRows.filter((row) => row.getAttribute('data-fgroup') === 'common')
+        const moreRows = otherRows.filter((row) => row.getAttribute('data-fgroup') === 'more')
+        const commonMatch = commonRows.some((row) => matched.get(row))
+        const moreMatch = moreRows.some((row) => matched.get(row))
+        const dangerBody = otherPanel.querySelector('[data-fbody="danger"]')
+        const dangerHay = ('危险区域 新会话默认完全权限 完全权限 权限 危险 '
+          + (dangerBody === null ? '' : dangerBody.textContent)).toLowerCase()
+        const dangerMatch = !searching || dangerHay.includes(q)
+
+        for (const row of otherRows) row.hidden = !matched.get(row)
+        if (otherCommon !== null) {
+          otherCommon.hidden = !commonMatch
+          const body = otherCommon.querySelector('[data-fbody="common"]')
+          const head = otherCommon.querySelector('[data-fexp-toggle]')
+          const open = searching ? commonMatch : otherCommonOpen
+          otherCommon.classList.toggle('is-open', open)
+          if (body !== null) body.hidden = !open
+          if (head !== null) head.setAttribute('aria-expanded', open ? 'true' : 'false')
+        }
+        if (otherMore !== null) {
+          otherMore.hidden = !moreMatch
+          const body = otherMore.querySelector('[data-fbody="more"]')
+          const head = otherMore.querySelector('[data-fexp-toggle]')
+          const open = searching ? moreMatch : otherMoreOpen
+          otherMore.classList.toggle('is-open', open)
+          if (body !== null) body.hidden = !open
+          if (head !== null) head.setAttribute('aria-expanded', open ? 'true' : 'false')
+        }
+        if (otherDanger !== null) {
+          otherDanger.hidden = !dangerMatch
+          const body = otherDanger.querySelector('[data-fbody="danger"]')
+          const head = otherDanger.querySelector('[data-fexp-toggle]')
+          const open = searching ? dangerMatch : otherDangerOpen
+          otherDanger.classList.toggle('is-open', open)
+          if (body !== null) body.hidden = !open
+          if (head !== null) head.setAttribute('aria-expanded', open ? 'true' : 'false')
+        }
+
+        const matchedCount = otherRows.filter((row) => matched.get(row)).length + (dangerMatch ? 1 : 0)
+        const metaLabel = otherPanel.querySelector('.dmk-other__meta-label')
+        const count = otherPanel.querySelector('.dmk-other__count')
+        if (metaLabel !== null) metaLabel.textContent = searching ? '搜索结果' : '全部设置'
+        if (count !== null) count.textContent = searching ? `匹配 ${matchedCount} 项` : '共 5 项设置'
+        if (otherEmpty !== null) {
+          otherEmpty.hidden = !(searching && !commonMatch && !moreMatch && !dangerMatch)
+        }
+        const clear = otherPanel.querySelector('.dmk-other__search-clear')
+        // 输入框里有内容（哪怕只是空格）就要能一键清掉；筛选仍按 trim 后的词走。
+        if (clear !== null) clear.hidden = otherQuery === ''
+      }
+
+      function syncOtherRows(state) {
+        if (otherPanel === null) return
+        for (const row of otherRows) {
+          const key = row.getAttribute('data-frow')
+          const on = state[key] === true
+          const sw = row.querySelector('.dmk-switch')
+          if (sw !== null) {
+            sw.setAttribute('aria-checked', on ? 'true' : 'false')
+            sw.classList.toggle('is-on', on)
+            sw.disabled = !state.enabled
+          }
+          row.classList.toggle('is-disabled', !state.enabled)
+        }
+        const restartCta = otherPanel.querySelector('[data-dmk-cta="restart-dsh"]')
+        if (restartCta !== null) {
+          const enabled = state.enabled === true && state.restart === true
+          restartCta.disabled = !enabled
+          restartCta.title = !state.enabled
+            ? '请先开启顶部总开关'
+            : (state.restart ? '重启 DSH 桌面端' : '请先开启重启功能')
+        }
+        const groups = [
+          { id: 'common', keys: ['merge', 'hideNewSession', 'rememberWindowSize'] },
+          { id: 'more', keys: ['hideDiscovered', 'restart'] },
+        ]
+        for (const group of groups) {
+          const on = group.keys.filter((key) => state[key] === true).length
+          const sum = otherPanel.querySelector(`[data-fsum="${group.id}"]`)
+          if (sum !== null) sum.textContent = `${group.keys.length} 项 · ${on} 项已开启`
+          const dots = otherPanel.querySelectorAll(`[data-fdots="${group.id}"] .dmk-f-exp__dot`)
+          dots.forEach((dot, index) => dot.classList.toggle('is-on', state[group.keys[index]] === true))
+        }
+        applyOtherFilter()
+      }
+
+      const clearOtherSearch = () => {
+        otherQuery = ''
+        if (otherSearch !== null) {
+          otherSearch.value = ''
+          if (typeof otherSearch.focus === 'function') otherSearch.focus()
+        }
+        applyOtherFilter()
+      }
+      const onOtherInput = () => {
+        if (otherSearch === null) return
+        otherQuery = otherSearch.value
+        applyOtherFilter()
+      }
+      const onOtherClick = (event) => {
+        if (!(event.target instanceof Element)) return
+        const exp = event.target.closest('[data-fexp-toggle]')
+        if (exp !== null && otherPanel !== null && otherPanel.contains(exp)) {
+          if (otherQuery.trim() !== '') return
+          const which = exp.getAttribute('data-fexp-toggle')
+          if (which === 'common') {
+            otherCommonOpen = !otherCommonOpen
+          } else if (which === 'more') {
+            otherMoreOpen = !otherMoreOpen
+          } else if (which === 'danger') {
+            otherDangerOpen = !otherDangerOpen
+            if (otherDangerOpen) void refreshFullAccess()
+          }
+          applyOtherFilter()
+          return
+        }
+        if (event.target.closest('[data-fother-clear]') !== null) clearOtherSearch()
+      }
+      const onOtherKeyDown = (event) => {
+        if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return
+        if (event.defaultPrevented || event.isComposing) return
+        // 确认弹窗打开时，/ 不能越过弹窗去聚焦后面的搜索框。
+        if (document.querySelector('[data-dmk-modal]') !== null) return
+        if (otherPanel === null || otherPanel.hidden || otherSearch === null) return
+        const target = event.target
+        if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]') !== null) return
+        event.preventDefault()
+        otherSearch.focus()
+      }
+      if (otherSearch !== null) otherSearch.addEventListener('input', onOtherInput)
+      if (otherPanel !== null) otherPanel.addEventListener('click', onOtherClick)
+      document.addEventListener('keydown', onOtherKeyDown, true)
+
       let lastActiveSkin = null
       const sync = () => {
         syncQueued = false
+        // 透明背景适配：除了那根每秒的定时器，状态一变也顺手复查一次（定时器在后台
+        // 标签页里会被浏览器挂起，不能只靠它）。
+        syncOpaqueBackdrop(root)
         const state = getSkinState()
         const activeSkin = state.enabled ? state.skin : 'native'
         const activeKey = state.enabled ? state.skin : null
@@ -12775,71 +13407,7 @@ function makeSettingsSection(React) {
           toggle.classList.toggle('is-on', state.enabled)
         }
 
-        const opt = root.querySelector('.dmk-opt[data-opt="merge"]')
-        if (opt !== null) {
-          const check = opt.querySelector('.dmk-check')
-          opt.classList.toggle('is-off', !state.enabled)
-          if (check !== null) {
-            check.setAttribute('aria-checked', state.merge ? 'true' : 'false')
-            check.disabled = !state.enabled
-          }
-          const optState = opt.querySelector('.dmk-opt__state')
-          if (optState !== null) optState.textContent = state.merge ? '已开启' : '已关闭'
-        }
-
-        const restartOpt = root.querySelector('.dmk-opt[data-opt="restart"]')
-        if (restartOpt !== null) {
-          const check = restartOpt.querySelector('.dmk-check')
-          const cta = restartOpt.querySelector('[data-dmk-cta="restart-dsh"]')
-          const enabled = state.enabled === true && state.restart === true
-          restartOpt.classList.toggle('is-off', !state.enabled)
-          if (check !== null) {
-            check.setAttribute('aria-checked', state.restart ? 'true' : 'false')
-            check.disabled = !state.enabled
-          }
-          const optState = restartOpt.querySelector('.dmk-opt__state')
-          if (optState !== null) optState.textContent = state.restart ? '已开启' : '已关闭'
-          if (cta !== null) {
-            cta.disabled = !enabled
-            cta.title = enabled ? '重启 DSH 桌面端' : '请先开启重启功能'
-          }
-        }
-
-        const hideNewOpt = root.querySelector('.dmk-opt[data-opt="hide-new-session"]')
-        if (hideNewOpt !== null) {
-          const check = hideNewOpt.querySelector('.dmk-check')
-          hideNewOpt.classList.toggle('is-off', !state.enabled)
-          if (check !== null) {
-            check.setAttribute('aria-checked', state.hideNewSession ? 'true' : 'false')
-            check.disabled = !state.enabled
-          }
-          const optState = hideNewOpt.querySelector('.dmk-opt__state')
-          if (optState !== null) optState.textContent = state.hideNewSession ? '已开启' : '已关闭'
-        }
-
-        const hideDiscoveredOpt = root.querySelector('.dmk-opt[data-opt="hide-discovered"]')
-        if (hideDiscoveredOpt !== null) {
-          const check = hideDiscoveredOpt.querySelector('.dmk-check')
-          hideDiscoveredOpt.classList.toggle('is-off', !state.enabled)
-          if (check !== null) {
-            check.setAttribute('aria-checked', state.hideDiscovered ? 'true' : 'false')
-            check.disabled = !state.enabled
-          }
-          const optState = hideDiscoveredOpt.querySelector('.dmk-opt__state')
-          if (optState !== null) optState.textContent = state.hideDiscovered ? '已开启' : '已关闭'
-        }
-
-        const rememberWindowOpt = root.querySelector('.dmk-opt[data-opt="remember-window-size"]')
-        if (rememberWindowOpt !== null) {
-          const check = rememberWindowOpt.querySelector('.dmk-check')
-          rememberWindowOpt.classList.toggle('is-off', !state.enabled)
-          if (check !== null) {
-            check.setAttribute('aria-checked', state.rememberWindowSize ? 'true' : 'false')
-            check.disabled = !state.enabled
-          }
-          const optState = rememberWindowOpt.querySelector('.dmk-opt__state')
-          if (optState !== null) optState.textContent = state.rememberWindowSize ? '已开启' : '已关闭'
-        }
+        syncOtherRows(state)
 
         // 危险区域：只有 DSH 真的把 defaultPreset 报成 danger-full-access 且记忆
         // 也是本版本写的，才算「已开启」；否则一律显示关闭。
@@ -13788,6 +14356,8 @@ function makeSettingsSection(React) {
       // 把这一页压得比官方设置页暗一档。现在这一页和官方设置页共用宿主自己的表面。
       const showTab = (id) => {
         closeCatMenu()
+        if (id === 'other') lockOtherHost()
+        else unlockOtherHost()
         for (const tab of tabs) {
           const active = tab.getAttribute('data-tab') === id
           tab.classList.toggle('is-active', active)
@@ -13810,10 +14380,15 @@ function makeSettingsSection(React) {
         }
         // Coming back to 其他设置 is also a good moment to re-read the real
         // permission preset: the native 权限 row may have changed it meanwhile.
-        if (id === 'other') void refreshFullAccess()
+        if (id === 'other') {
+          void refreshFullAccess()
+          if (typeof applyOtherFilter === 'function') applyOtherFilter()
+        }
       }
       const onTabClick = (event) => { showTab(event.currentTarget.getAttribute('data-tab')) }
       for (const tab of tabs) tab.addEventListener('click', onTabClick)
+      const initialOtherTab = root.querySelector('.dmk-settings__tab.is-active')
+      if (initialOtherTab !== null && initialOtherTab.getAttribute('data-tab') === 'other') lockOtherHost()
 
       // The settings dialog can stay mounted while the user changes the preset
       // from elsewhere (the native 权限 row). Re-check whenever the window comes
@@ -13952,6 +14527,9 @@ function makeSettingsSection(React) {
       sync()
       const skinLayoutCleanup = installSkinLayout(root)
       void refreshFullAccess()
+      // 透明背景适配：挂载时查一次，之后每秒复查（那些插件的透明度可以在运行时改）。
+      syncOpaqueBackdrop(root)
+      const opaqueTimer = window.setInterval(() => { syncOpaqueBackdrop(root) }, 1000)
 
       return () => {
         unsubscribe()
@@ -13974,11 +14552,19 @@ function makeSettingsSection(React) {
         if (importResizeObserver !== null) importResizeObserver.disconnect()
         window.removeEventListener('resize', scheduleImportFit)
         unlockImportHost()
+        unlockOtherHost()
         skinLayoutCleanup()
+        window.clearInterval(opaqueTimer)
+        // 组件被卸载（切到别的设置页 / 关掉设置）时必须把垫在宿主面板上的底色撤掉，
+        // 否则别人的设置页也跟着不透明。
+        clearOpaqueBackdrop()
         if (settingsWatch !== null) settingsWatch.disconnect()
         window.removeEventListener('focus', refreshOnFocus)
         document.removeEventListener('visibilitychange', refreshOnFocus)
         for (const tab of tabs) tab.removeEventListener('click', onTabClick)
+        if (otherSearch !== null) otherSearch.removeEventListener('input', onOtherInput)
+        if (otherPanel !== null) otherPanel.removeEventListener('click', onOtherClick)
+        document.removeEventListener('keydown', onOtherKeyDown, true)
         for (const detach of builtinDetachers) detach()
         clearUserEntries()
         for (const entry of railsRef.current) {
@@ -13991,6 +14577,222 @@ function makeSettingsSection(React) {
         railsRef.current = []
       }
     }, [])
+
+    // ---- 其他设置（F 方案）：图标、行与搜索 ----
+    // 实际内容区只有 564px（设置面板 824 − 左栏 212 − options 左右各 24）；
+    // 这里用单列行 + 折叠分组，避免宽屏才成立的多列布局。
+    const OTHER_ICON_PATHS = {
+      search: ['M17.5 11a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z', 'm16 16 4.5 4.5'],
+      chevron: ['m6 9 6 6 6-6'],
+      layers: ['M12 3.5 3.5 8l8.5 4.5L20.5 8 12 3.5Z', 'm3.5 12 8.5 4.5 8.5-4.5', 'm3.5 16 8.5 4.5 8.5-4.5'],
+      eyeOff: ['m3 3 18 18', 'M10.6 5.2c.5-.1 1-.2 1.4-.2 5 0 8.7 4.1 10 7-.6 1.3-1.6 2.7-2.9 3.9', 'M6.5 6.8C4.5 8.2 3 10.1 2 12c1.3 2.9 5 7 10 7 1.5 0 2.9-.3 4.2-.9', 'M9.9 9.9a3 3 0 0 0 4.2 4.2'],
+      sidebar: ['M5.2 4h13.6A2.2 2.2 0 0 1 21 6.2v11.6a2.2 2.2 0 0 1-2.2 2.2H5.2A2.2 2.2 0 0 1 3 17.8V6.2A2.2 2.2 0 0 1 5.2 4Z', 'M9 4v16', 'M5.5 8.5h1.2M5.5 12h1.2'],
+      window: ['M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5'],
+      power: ['M12 3v9', 'M6.3 6.8a8 8 0 1 0 11.4 0'],
+      shield: ['M12 3 4 6v6c0 4.5 3.4 7.6 8 9 4.6-1.4 8-4.5 8-9V6l-8-3Z', 'M12 8v4', 'M12 16h.01'],
+      sliders: ['M4 7h7M15 7h5M4 12h2M10 12h10M4 17h10M18 17h2', 'M15 5a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z', 'M10 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z', 'M18 15a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z'],
+      star: ['m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3Z'],
+    }
+    const otherIcon = (name) => h('svg', {
+      viewBox: '0 0 24 24', width: 16, height: 16, 'aria-hidden': 'true', focusable: 'false',
+      fill: 'none', stroke: 'currentColor', strokeWidth: 1.7,
+      strokeLinecap: 'round', strokeLinejoin: 'round',
+    }, ...(OTHER_ICON_PATHS[name] || []).map((d) => h('path', { key: d, d })))
+
+    const OTHER_OPTIONS = {
+      merge: {
+        opt: 'merge', name: '合并模型', group: 'common', icon: 'layers', tone: 'teal',
+        desc: '把同一个提供方下的子模型收进父条目里，展开才显示；关掉后模型列表回到原生平铺。',
+        search: '合并 模型 子模型 折叠 原生 平铺 提供方',
+      },
+      hideNewSession: {
+        opt: 'hide-new-session', name: '隐藏新会话按钮', group: 'common', icon: 'sidebar', tone: 'blue',
+        desc: '把左侧栏的「新会话」按钮藏起来（注入 CSS，不改 DSH 源码）；关掉后立刻恢复。',
+        search: '隐藏 新会话 按钮 左侧栏 CSS 恢复',
+      },
+      rememberWindowSize: {
+        opt: 'remember-window-size', name: '记忆窗口大小', group: 'common', icon: 'window', tone: 'amber',
+        desc: '记住当前窗口大小，下次启动 DSH 时按这个尺寸打开（按内容区的逻辑像素记，换屏幕 / 改缩放比例时会自动收进可用范围）。',
+        search: '记住 记忆 窗口 大小 尺寸 屏幕 缩放 启动',
+      },
+      hideDiscovered: {
+        opt: 'hide-discovered', name: '隐藏自动发现的模型组', group: 'more', icon: 'eyeOff', tone: 'violet',
+        desc: '把别的插件自动发现出来的模型组（名称带「(modlens vision)」那几组）从模型菜单里整组藏起来；只是不显示，路由照旧注册。',
+        search: '隐藏 自动 发现 模型组 modlens vision 路由 菜单',
+      },
+      restart: {
+        opt: 'restart', name: '重启 DSH', group: 'more', icon: 'power', tone: 'amber',
+        desc: '开启后可使用重启入口；关闭后入口隐藏，记忆单独保存。',
+        search: '重启 DSH 入口 记忆',
+      },
+    }
+
+    const otherRow = (key) => {
+      const o = OTHER_OPTIONS[key]
+      const st = getSkinState()
+      const on = st[key] === true
+      const groupSearch = o.group === 'common' ? '常用 常用设置' : (o.group === 'more' ? '更多 更多设置' : '')
+      return h('div', {
+        className: 'dmk-f-row' + (st.enabled ? '' : ' is-disabled'),
+        'data-opt': o.opt, 'data-frow': key, 'data-fgroup': o.group, 'data-fsearch': o.search + ' ' + groupSearch,
+      },
+        h('span', { className: 'dmk-f-row__icon dmk-tone-' + o.tone }, otherIcon(o.icon)),
+        h('div', { className: 'dmk-f-row__main' },
+          h('div', { className: 'dmk-f-row__name' }, o.name),
+          h('div', { className: 'dmk-f-row__desc' }, o.desc)
+        ),
+        h('div', { className: 'dmk-f-row__side' },
+          key === 'restart' ? h('button', {
+            type: 'button', className: 'dmk-settings__ghost', 'data-dmk-cta': 'restart-dsh',
+            disabled: !(st.enabled && st.restart),
+            title: !st.enabled ? '请先开启顶部总开关' : (st.restart ? '重启 DSH 桌面端' : '请先开启重启功能'),
+            onClick: (event) => {
+              event.stopPropagation()
+              requestRestart(event.currentTarget)
+            },
+          }, '重启') : null,
+          h('button', {
+            type: 'button', role: 'switch',
+            className: 'dmk-switch' + (on ? ' is-on' : ''),
+            'aria-checked': on ? 'true' : 'false',
+            'aria-label': o.name,
+            disabled: !st.enabled,
+            onClick: (event) => {
+              event.stopPropagation()
+              const state = getSkinState()
+              if (!state.enabled) return
+              updateSkinState({ [key]: !state[key] })
+            },
+          }, h('span', { className: 'dmk-switch__thumb' }))
+        )
+      )
+    }
+
+    const otherDangerBody = h('div', { className: 'dmk-f-exp__body', 'data-fbody': 'danger', hidden: true },
+      h('div', { className: 'dmk-f-danger' },
+        h('div', {
+          className: 'dmk-f-row dmk-f-row--danger', 'data-opt': 'full-access',
+        },
+          h('div', { className: 'dmk-f-row__main' },
+            h('div', { className: 'dmk-f-row__name' },
+              '新会话默认完全权限',
+              h('span', { className: 'dmk-opt__tag dmk-opt__tag--danger' }, '危险')
+            ),
+            h('div', { className: 'dmk-f-row__desc' },
+              '勾选后，DSH 新建的对话默认使用完全权限（danger-full-access）：不再逐条确认，可直接执行敏感操作、修改文件或运行外部命令。')
+          ),
+          h('div', { className: 'dmk-f-row__side' },
+            h('button', {
+              type: 'button', role: 'switch', className: 'dmk-switch',
+              'aria-checked': 'false', 'aria-label': '新会话默认完全权限',
+              onClick: (event) => {
+                event.stopPropagation()
+                void toggleFullAccess()
+              },
+            }, h('span', { className: 'dmk-switch__thumb' }))
+          )
+        ),
+        h('div', { className: 'dmk-opt__persist', hidden: true },
+          h('span', { className: 'dmk-opt__persist-text' }, '重启后仍然开启'),
+          h('button', {
+            type: 'button', role: 'switch',
+            className: 'dmk-switch' + (readFullAccessPersist() ? ' is-on' : ''),
+            'aria-checked': readFullAccessPersist() ? 'true' : 'false',
+            'aria-label': '重启后仍然开启',
+            onClick: (event) => {
+              event.stopPropagation()
+              writeFullAccessPersist(!readFullAccessPersist())
+              notifyFullAccess()
+            },
+          }, h('span', { className: 'dmk-switch__thumb' }))
+        ),
+        h('p', { className: 'dmk-danger-zone__note' },
+          '本功能默认关闭，只影响新会话；重启 DSH 或升级插件后会自动关闭，需要重新手动勾选。勾选之后可以打开「重启后仍然开启」，让这份开启跨重启保留（那个开关默认关闭、它自己会被记住）；手动取消勾选时它也一起回到关闭。')
+      )
+    )
+
+    const otherPanelVdom = h('div', { className: 'dmk-settings__panel', 'data-panel': 'other', hidden: true },
+      h('div', { className: 'dmk-other' },
+        h('div', { className: 'dmk-other__search' },
+          h('span', { className: 'dmk-other__search-icon' }, otherIcon('search')),
+          h('input', {
+            type: 'search', className: 'dmk-other__search-input',
+            placeholder: '搜索设置：名称、说明、分组…',
+            'aria-label': '搜索其他设置',
+            autoComplete: 'off', spellCheck: 'false',
+          }),
+          h('span', { className: 'dmk-other__search-kbd', 'aria-hidden': 'true' }, '/'),
+          h('button', { type: 'button', className: 'dmk-other__search-clear', 'data-fother-clear': '1', 'aria-label': '清除搜索', hidden: true }, '×')
+        ),
+        h('div', { className: 'dmk-other__meta' },
+          h('span', { className: 'dmk-other__meta-label' }, '全部设置'),
+          h('span', { className: 'dmk-other__count' }, '共 5 项设置')
+        ),
+        h('section', { className: 'dmk-f-exp dmk-f-exp--common is-open', 'data-fexp': 'common' },
+          h('button', {
+            type: 'button', className: 'dmk-f-exp__head', 'data-fexp-toggle': 'common', 'aria-expanded': 'true',
+          },
+            h('span', { className: 'dmk-f-exp__icon dmk-tone-amber' }, otherIcon('star')),
+            h('span', { className: 'dmk-f-exp__title' }, '常用设置'),
+            h('span', { className: 'dmk-f-exp__sum', 'data-fsum': 'common' }, '3 项 · 0 项已开启'),
+            h('span', { className: 'dmk-f-exp__dots', 'data-fdots': 'common' },
+              h('span', { className: 'dmk-f-exp__dot' }),
+              h('span', { className: 'dmk-f-exp__dot' }),
+              h('span', { className: 'dmk-f-exp__dot' })
+            ),
+            h('span', { className: 'dmk-f-exp__chevron' }, otherIcon('chevron'))
+          ),
+          h('div', { className: 'dmk-f-exp__body', 'data-fbody': 'common' },
+            h('div', { className: 'dmk-f-list dmk-f-list--inner' },
+              otherRow('merge'),
+              otherRow('hideNewSession'),
+              otherRow('rememberWindowSize')
+            )
+          )
+        ),
+        h('section', { className: 'dmk-f-exp dmk-f-exp--more is-open', 'data-fexp': 'more' },
+          h('button', {
+            type: 'button', className: 'dmk-f-exp__head', 'data-fexp-toggle': 'more', 'aria-expanded': 'true',
+          },
+            h('span', { className: 'dmk-f-exp__icon' }, otherIcon('sliders')),
+            h('span', { className: 'dmk-f-exp__title' }, '更多设置'),
+            h('span', { className: 'dmk-f-exp__sum', 'data-fsum': 'more' }, '2 项 · 0 项已开启'),
+            h('span', { className: 'dmk-f-exp__dots', 'data-fdots': 'more' },
+              h('span', { className: 'dmk-f-exp__dot' }),
+              h('span', { className: 'dmk-f-exp__dot' })
+            ),
+            h('span', { className: 'dmk-f-exp__chevron' }, otherIcon('chevron'))
+          ),
+          h('div', { className: 'dmk-f-exp__body', 'data-fbody': 'more' },
+            h('div', { className: 'dmk-f-list dmk-f-list--inner' },
+              otherRow('hideDiscovered'),
+              otherRow('restart')
+            )
+          )
+        ),
+        h('section', { className: 'dmk-f-exp dmk-f-exp--danger', 'data-fexp': 'danger' },
+          h('button', {
+            type: 'button', className: 'dmk-f-exp__head', 'data-fexp-toggle': 'danger', 'aria-expanded': 'false',
+          },
+            h('span', { className: 'dmk-f-exp__icon dmk-tone-danger' }, otherIcon('shield')),
+            h('span', { className: 'dmk-f-exp__title' }, '危险区域'),
+            h('span', { className: 'dmk-f-exp__sum', 'data-fsum': 'danger' },
+              '新会话默认完全权限 · ',
+              h('span', { className: 'dmk-f-exp__state', 'data-fstate': 'danger' }, '已关闭')
+            ),
+            h('span', { className: 'dmk-f-exp__chevron' }, otherIcon('chevron'))
+          ),
+          otherDangerBody
+        ),
+        h('div', { className: 'dmk-other__empty', hidden: true },
+          h('span', { className: 'dmk-other__empty-title' }, '没有找到匹配的设置'),
+          h('span', null, '试试「窗口」「模型」「权限」，或者'),
+          h('button', { type: 'button', className: 'dmk-settings__ghost', 'data-fother-clear': '1' }, '清除搜索')
+        ),
+        h('p', { className: 'dmk-settings__note' },
+          '「合并模型」「重启 DSH」「隐藏新会话按钮」「隐藏自动发现的模型组」「记忆窗口大小」的记忆单独保存，但受顶部总开关控制：总开关关掉时它们变灰、点不动，也不会改写记忆。')
+      )
+    )
 
     return h('div', { className: 'dmk-settings', ref: rootRef },
       h('div', { className: 'dmk-settings__head' },
@@ -14267,225 +15069,7 @@ function makeSettingsSection(React) {
           h('p', { className: 'dmk-theme-wip__text' }, '主题功能正在开发中，敬请期待。')
         )
       ),
-      h('div', { className: 'dmk-settings__panel', 'data-panel': 'other', hidden: true },
-        h('div', { className: 'dmk-opt-list' },
-          h('div', {
-            className: 'dmk-opt', 'data-opt': 'merge',
-            // 整行都能点；点在勾选框本身上时交给它自己的 handler，别切两次。
-            onClick: (event) => {
-              if (event.target instanceof Element && event.target.closest('.dmk-check') !== null) return
-              const state = getSkinState()
-              if (!state.enabled) return
-              updateSkinState({ merge: !state.merge })
-            },
-          },
-            h('button', {
-              type: 'button', role: 'checkbox', className: 'dmk-check',
-              'aria-checked': getSkinState().merge ? 'true' : 'false',
-              'aria-label': '合并模型',
-              onClick: () => {
-                const state = getSkinState()
-                // 总开关关着时这一项不生效：勾选框本身是禁用的，这里再挡一次。
-                if (!state.enabled) return
-                updateSkinState({ merge: !state.merge })
-              },
-            },
-              h('span', { className: 'dmk-check__mark', 'aria-hidden': 'true' })
-            ),
-            h('div', { className: 'dmk-opt__text' },
-              h('span', { className: 'dmk-opt__name' },
-                '合并模型',
-                h('span', { className: 'dmk-opt__tag' }, '默认开启')
-              ),
-              h('span', { className: 'dmk-opt__desc' },
-                '把同一个提供方下的子模型收进父条目里，展开才显示；关掉后模型列表回到原生平铺。')
-            ),
-            h('span', { className: 'dmk-opt__state' }, '已开启')
-          )
-        ),
-        h('div', {
-          className: 'dmk-opt dmk-opt--restart',
-          'data-opt': 'restart',
-          onClick: (event) => {
-            if (event.target instanceof Element && (event.target.closest('.dmk-check') !== null
-              || event.target.closest('[data-dmk-cta="restart-dsh"]') !== null)) return
-            const state = getSkinState()
-            if (!state.enabled) return
-            updateSkinState({ restart: !state.restart })
-          },
-        },
-          h('button', {
-            type: 'button', role: 'checkbox', className: 'dmk-check',
-            'aria-checked': getSkinState().restart ? 'true' : 'false',
-            'aria-label': '启用重启功能',
-            onClick: () => {
-              const state = getSkinState()
-              if (!state.enabled) return
-              updateSkinState({ restart: !state.restart })
-            },
-          }, h('span', { className: 'dmk-check__mark', 'aria-hidden': 'true' })),
-          h('div', { className: 'dmk-opt__text' },
-            h('span', { className: 'dmk-opt__name' },
-              '重启 DSH',
-              h('span', { className: 'dmk-opt__tag' }, '默认关闭')
-            ),
-            h('span', { className: 'dmk-opt__desc' },
-              '开启后可使用重启入口；关闭后入口隐藏，记忆单独保存。')
-          ),
-          // 先按钮后状态：两行的「已开启」都必须贴着行尾，才能上下对齐。
-          h('button', {
-            type: 'button',
-            className: 'dmk-settings__ghost',
-            'data-dmk-cta': 'restart-dsh',
-            disabled: !getSkinState().enabled || !getSkinState().restart,
-            title: getSkinState().enabled && getSkinState().restart ? '重启 DSH 桌面端' : '请先开启重启功能',
-            onClick: (event) => {
-              event.stopPropagation()
-              requestRestart(event.currentTarget)
-            },
-          }, '重启'),
-          h('span', { className: 'dmk-opt__state' }, getSkinState().restart ? '已开启' : '已关闭')
-        ),
-        h('div', {
-          className: 'dmk-opt dmk-opt--hide-new',
-          'data-opt': 'hide-new-session',
-          // 整行都能点；点在勾选框本身上时交给它自己的 handler，别切两次。
-          onClick: (event) => {
-            if (event.target instanceof Element && event.target.closest('.dmk-check') !== null) return
-            const state = getSkinState()
-            if (!state.enabled) return
-            updateSkinState({ hideNewSession: !state.hideNewSession })
-          },
-        },
-          h('button', {
-            type: 'button', role: 'checkbox', className: 'dmk-check',
-            'aria-checked': getSkinState().hideNewSession ? 'true' : 'false',
-            'aria-label': '隐藏新会话按钮',
-            onClick: () => {
-              const state = getSkinState()
-              // 总开关关着时这一项不生效：勾选框本身是禁用的，这里再挡一次。
-              if (!state.enabled) return
-              updateSkinState({ hideNewSession: !state.hideNewSession })
-            },
-          }, h('span', { className: 'dmk-check__mark', 'aria-hidden': 'true' })),
-          h('div', { className: 'dmk-opt__text' },
-            h('span', { className: 'dmk-opt__name' },
-              '隐藏新会话按钮',
-              h('span', { className: 'dmk-opt__tag' }, '默认关闭')
-            ),
-            h('span', { className: 'dmk-opt__desc' },
-              '把左侧栏的「新会话」按钮藏起来（注入 CSS，不改 DSH 源码）；关掉后立刻恢复。')
-          ),
-          h('span', { className: 'dmk-opt__state' }, getSkinState().hideNewSession ? '已开启' : '已关闭')
-        ),
-        h('div', {
-          className: 'dmk-opt dmk-opt--hide-new',
-          'data-opt': 'hide-discovered',
-          onClick: (event) => {
-            if (event.target instanceof Element && event.target.closest('.dmk-check') !== null) return
-            const state = getSkinState()
-            if (!state.enabled) return
-            updateSkinState({ hideDiscovered: !state.hideDiscovered })
-          },
-        },
-          h('button', {
-            type: 'button', role: 'checkbox', className: 'dmk-check',
-            'aria-checked': getSkinState().hideDiscovered ? 'true' : 'false',
-            'aria-label': '隐藏自动发现的模型组',
-            onClick: () => {
-              const state = getSkinState()
-              if (!state.enabled) return
-              updateSkinState({ hideDiscovered: !state.hideDiscovered })
-            },
-          }, h('span', { className: 'dmk-check__mark', 'aria-hidden': 'true' })),
-          h('div', { className: 'dmk-opt__text' },
-            h('span', { className: 'dmk-opt__name' },
-              '隐藏自动发现的模型组',
-              h('span', { className: 'dmk-opt__tag' }, '默认关闭')
-            ),
-            h('span', { className: 'dmk-opt__desc' },
-              '把别的插件自动发现出来的模型组（名称带「(modlens vision)」那几组）从模型菜单里整组藏起来；只是不显示，路由照旧注册。')
-          ),
-          h('span', { className: 'dmk-opt__state' }, getSkinState().hideDiscovered ? '已开启' : '已关闭')
-        ),
-        h('div', {
-          className: 'dmk-opt dmk-opt--hide-new',
-          'data-opt': 'remember-window-size',
-          onClick: (event) => {
-            if (event.target instanceof Element && event.target.closest('.dmk-check') !== null) return
-            const state = getSkinState()
-            if (!state.enabled) return
-            updateSkinState({ rememberWindowSize: !state.rememberWindowSize })
-          },
-        },
-          h('button', {
-            type: 'button', role: 'checkbox', className: 'dmk-check',
-            'aria-checked': getSkinState().rememberWindowSize ? 'true' : 'false',
-            'aria-label': '记忆窗口大小',
-            onClick: () => {
-              const state = getSkinState()
-              if (!state.enabled) return
-              updateSkinState({ rememberWindowSize: !state.rememberWindowSize })
-            },
-          }, h('span', { className: 'dmk-check__mark', 'aria-hidden': 'true' })),
-          h('div', { className: 'dmk-opt__text' },
-            h('span', { className: 'dmk-opt__name' },
-              '记忆窗口大小',
-              h('span', { className: 'dmk-opt__tag' }, '默认关闭')
-            ),
-            h('span', { className: 'dmk-opt__desc' },
-              '记住当前窗口大小，下次启动 DSH 时按这个尺寸打开（按内容区的逻辑像素记，换屏幕 / 改缩放比例时会自动收进可用范围）。')
-          ),
-          h('span', { className: 'dmk-opt__state' }, getSkinState().rememberWindowSize ? '已开启' : '已关闭')
-        ),
-        h('p', { className: 'dmk-settings__note' },
-          '「合并模型」「重启 DSH」「隐藏新会话按钮」「隐藏自动发现的模型组」「记忆窗口大小」的记忆单独保存，但受顶部总开关控制：总开关关掉时它们变灰、点不动，也不会改写记忆。'),
-        h('div', { className: 'dmk-danger-zone', 'data-zone': 'danger' },
-          h('div', { className: 'dmk-danger-zone__title' }, '危险区域'),
-          h('div', {
-            className: 'dmk-opt dmk-opt--danger', 'data-opt': 'full-access',
-            // 整行可点；点在勾选框上时交给它自己的 handler，避免切两次。
-            onClick: (event) => {
-              if (event.target instanceof Element
-                && event.target.closest('.dmk-check, .dmk-switch, .dmk-opt__persist') !== null) return
-              toggleFullAccess()
-            },
-          },
-            h('button', {
-              type: 'button', role: 'checkbox', className: 'dmk-check dmk-check--danger',
-              'aria-checked': 'false',
-              'aria-label': '新会话默认完全权限',
-              onClick: () => { toggleFullAccess() },
-            }, h('span', { className: 'dmk-check__mark', 'aria-hidden': 'true' })),
-            h('div', { className: 'dmk-opt__text' },
-              h('span', { className: 'dmk-opt__name' },
-                '新会话默认完全权限',
-                h('span', { className: 'dmk-opt__tag dmk-opt__tag--danger' }, '危险')
-              ),
-              h('span', { className: 'dmk-opt__desc' },
-                '勾选后，DSH 新建的对话默认使用完全权限（danger-full-access）：不再逐条确认，可直接执行敏感操作、修改文件或运行外部命令。'),
-              // 只在勾选启用之后才出现：它决定这份「已开启」要不要跨重启保留。
-              h('div', { className: 'dmk-opt__persist', hidden: true },
-                h('span', { className: 'dmk-opt__persist-text' }, '重启后仍然开启'),
-                h('button', {
-                  type: 'button', role: 'switch',
-                  // 初始渲染直接读存储值：设置页重挂时即使 sync 还没跑到，这一行也不能显示成「关」。
-                  className: 'dmk-switch' + (readFullAccessPersist() ? ' is-on' : ''),
-                  'aria-checked': readFullAccessPersist() ? 'true' : 'false',
-                  'aria-label': '重启后仍然开启',
-                  onClick: () => {
-                    writeFullAccessPersist(!readFullAccessPersist())
-                    notifyFullAccess()
-                  },
-                }, h('span', { className: 'dmk-switch__thumb' }))
-              )
-            ),
-            h('span', { className: 'dmk-opt__state' }, '已关闭')
-          ),
-          h('p', { className: 'dmk-danger-zone__note' },
-            '本功能默认关闭，只影响新会话；重启 DSH 或升级插件后会自动关闭，需要重新手动勾选。勾选之后可以打开「重启后仍然开启」，让这份开启跨重启保留（那个开关默认关闭、它自己会被记住）；手动取消勾选时它也一起回到关闭。')
-        )
-      ),
+      otherPanelVdom,
       h('div', { className: 'dmk-settings__panel', 'data-panel': 'about', hidden: true },
         h('div', { className: 'dmk-settings__author' },
           h('span', { className: 'dmk-settings__avatar' },
