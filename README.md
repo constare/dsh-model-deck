@@ -109,7 +109,7 @@ dsh plugin --profile <profile> remove dsh-model-deck
 - 打开皮肤文件夹由宿主进程完成，只在桌面端可用，远程浏览器会话里不行。
 - 重启入口依赖桌面端装好的重启脚本（Windows）；其它环境点「重启」只会提示手动重启，不会发请求。
 
-插件市场展示的 4 张截图在 [`screenshots.json`](screenshots.json) 里声明。
+插件市场展示的 8 张截图在 [`screenshots.json`](screenshots.json) 里声明。
 
 
 ## 支持
