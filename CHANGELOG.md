@@ -1,13 +1,14 @@
 # Changelog · dsh-model-deck
 
-## 0.0.119 — 合并模型已删供应商防护 + 主题页 Hero 推理等级实时跟随（本地开发基线）
+## 0.0.119 — 合并模型已删供应商防护 + 主题页 Hero 推理等级实时跟随
 
-把本地工作区版本号抬到 **0.0.119**（**开发基线，未发布、未切快照**）。本版包含 0.0.118 的全部内容（主题页签方案 B · 默认主题、0.0.117 及更早的全部内容），另修两处用户报告的 bug。`index.js` / `restart-macos.js` 未改动；README 顶部 `version` 徽章保持 `0.0.114`（已发布版本）。
+把版本号抬到 **0.0.119**（**已发布**，快照 `00-版本控制\dsh-model-deck-V0.0.119`）。本版包含 0.0.118 的全部内容（主题页签方案 B · 默认主题、0.0.117 及更早的全部内容），另修两处用户报告的 bug；相对 0.0.118，`index.js` / `restart-macos.js` 未改动。2026-12-18 已推 GitHub main（`33a7f51`）+ tag `v0.0.119`，Actions `Publish to npm` run `50288803182` success，npm `latest` = `0.0.119`（带 SLSA provenance）。
 
 ### 改了什么
 
 - **`package.json`**：`version` → `0.0.119`。
 - **`client.js`**：`CLIENT_BUILD` → `'0.0.119'`（设置页「关于作者」版本号读这个常量，必须与 `package.json` 一致）。
+- **发布资料**：`package.json` 增加 `"author": "constare"`；README 顶部 `version` 徽章更新到 `0.0.119`，补 GitHub / npm 的 `constare` 维护者与包页链接；`AGENTS.md` 记录 GitHub / npm 发布账号固定为 `constare`（后续不用再问）；脱敏扫描 HIGH 0 / LOW 0、opaque 17 张图人工复核无密钥，快照与 GitHub 工作副本逐文件校验 PASS。
 
 ### 修复一 · 合并模型：当前模型已不在目录（供应商被删 / 无 currentChoice）时的父条目重建防护
 
