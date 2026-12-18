@@ -10,7 +10,7 @@
 
 [![GitHub stars](https://img.shields.io/github/stars/constare/dsh-model-deck?logo=github)](https://github.com/constare/dsh-model-deck) [![npm](https://img.shields.io/npm/v/dsh-model-deck)](https://www.npmjs.com/package/dsh-model-deck) ![version](https://img.shields.io/badge/version-0.0.119-blue) ![license](https://img.shields.io/badge/license-MIT-green) ![DSH](https://img.shields.io/badge/DSH-%3E%3D0.3.0--rc.1%20%3C0.4.0-8b5cf6)
 
-维护者 / Maintainer：GitHub [@constare](https://github.com/constare) · npm [~constare](https://www.npmjs.com/~constare) · 仓库 [constare/dsh-model-deck](https://github.com/constare/dsh-model-deck) · 包页 [npmjs.com/package/dsh-model-deck](https://www.npmjs.com/package/dsh-model-deck)
+维护者 / Maintainer：[GitHub @constare](https://github.com/constare) · [npm 作者页](https://www.npmjs.com/~constare) · [仓库](https://github.com/constare/dsh-model-deck) · [npm 包页](https://www.npmjs.com/package/dsh-model-deck)
 
 ## 装上以后
 
