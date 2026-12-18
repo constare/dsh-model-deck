@@ -1,7 +1,8 @@
 {
   "name": "dsh-model-deck",
-  "version": "0.0.114",
+  "version": "0.0.119",
   "description": "24 built-in skins for the reasoning rail, plus import your own CSS skins and roll a random one on every launch — and extras like restarting DSH. Welcome to try it.",
+  "author": "constare",
   "type": "module",
   "license": "MIT",
   "main": "./index.js",
@@ -18,6 +19,7 @@
   "files": [
     "index.js",
     "client.js",
+    "restart-macos.js",
     "cordis.patch.yml",
     "locale",
     "skins",

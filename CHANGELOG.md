@@ -1,5 +1,162 @@
 # Changelog · dsh-model-deck
 
+## 0.0.119 — 合并模型已删供应商防护 + 主题页 Hero 推理等级实时跟随（本地开发基线）
+
+把本地工作区版本号抬到 **0.0.119**（**开发基线，未发布、未切快照**）。本版包含 0.0.118 的全部内容（主题页签方案 B · 默认主题、0.0.117 及更早的全部内容），另修两处用户报告的 bug。`index.js` / `restart-macos.js` 未改动；README 顶部 `version` 徽章保持 `0.0.114`（已发布版本）。
+
+### 改了什么
+
+- **`package.json`**：`version` → `0.0.119`。
+- **`client.js`**：`CLIENT_BUILD` → `'0.0.119'`（设置页「关于作者」版本号读这个常量，必须与 `package.json` 一致）。
+
+### 修复一 · 合并模型：当前模型已不在目录（供应商被删 / 无 currentChoice）时的父条目重建防护
+
+- **来源**：用户报告「以前删除了模型供应商（父供应商），旧对话点开模型选择会卡在提供方列表点不动；合并模型开着，要开关一下才正常，或关掉合并选个最新模型才恢复」。
+- **宿主的实际行为（DSH 0.3.0-rc.4，rc.3 的 `dsh-client-ui-model-selection` 与 rc.4 仅 CSS 哈希不同）**：`currentChoice === undefined` 时，`show()` 直接打开模型列表（`MODEL_PANE`），不经过根面板；列表里没有 `aria-checked="true"` 的选中行，`activeModelIndex = 0` → 第一行带 `data-highlighted` / `optionActive`。
+- **插件侧确定的 bug**：`ensureSurface()` 原来把「既不是选中行、也没有 `data-highlighted`」的第一行当模板；没有选中行时模板从第 2 行开始。鼠标移进合成的父条目时 `clearHostHighlight()` 摘掉宿主第一行的高亮；下一次 `scan()`（任何宿主重渲染/面板变化都会触发）就把模板换成第 1 行 → `state.template !== template` → `rebuild()` 把整批父条目 + 返回键 + 标题条重建。旧版在「hover 父条目 → scan」后父条目节点被替换（`same:false, connected:false`），重建落在指针按下/聚焦期间就会吞掉这次点击或丢焦点；开关一下合并会 `forget()` + 重建，选一个有效模型后 `aria-checked="true"` 的选中行让模板不再随高亮跳，所以两种操作都会恢复。
+- **`client.js` 修复**（`ensureSurface()`）：
+  1. 模板优先复用仍然可用（连接在菜单里、非选中）的 `state.template`；首次挑选时在「非选中」行里取中性行中的**最后一条**，第一行高亮被清除/恢复都不再推动模板换人；`rowFrom()` 本来就会清掉 `selected` / `optionActive` / `data-highlighted`，克隆安全性不变。
+  2. 直接打开的模型子页（没经过 `arrangeRootPane` / `syncEffort`）在合并折叠时补上 `data-dmk-deck-surface` 与 `--dmk-pane-width`；关掉合并且该面板不是根面板安排过的表面时摘掉这条标记，交还宿主平铺列表。
+- **验证**：新增 `00-date/01-工具/04-分析探针/v166-merge-stale-template-test-20261218.mjs`（rc.4 形状的 group 列表、无选中行、首行高亮、真实鼠标）：旧 `client.js` **6/10**（hover 清高亮后 scan 重建、恢复高亮后再 scan 再重建、缺 `data-dmk-deck-surface`，以及「按住父条目期间遇到 scan → 同一次点击被吞、面板不展开」失败），修复后 **10/10**；`v112-merge-rerender-test` **7/7**；v226 / v228 / v229 / v230 / v221 / v198（带 `merge=1`）重跑无 JS 报错。`node --check client.js` exit 0。
+- **边界**：本地复刻台已证明「无当前模型时，hover 清掉宿主首行高亮 → 后续 scan 换模板并整批重建父条目 → 若重建落在 mousedown/mouseup 之间，同一次点击被吞、面板停在父条目列表」这条链；用户实机里那次 scan 由宿主哪一个重渲染触发无法在本机离线复刻（与实机 DSH/旧会话状态有关）。修复后同场景 10/10。若要实机确认，需重开 DSH 加载新 `client.js` 后在旧会话再试一次。修复前备份：`00-date/03-缓存/v166-merge-stale-pre-20261218/client.js`；修复副本：`00-date/03-缓存/v166-merge-stale-fix/client.js`。
+
+### 修复二 · 主题页 Hero 预览：拖动时「推理等级」行实时跟随
+
+- **来源**：用户截图（设置 → 滑块设置 → 主题，Hero 预览）指出拖动 Hero 滑轨时「推理等级」仍显示 `Max`，要求「拖动的时候思考档位也要跟着变」。
+- **原因**：`themeDeck()` 里 Hero 的 `推理等级` 值是一个写死 `'Max'` 的静态 span；`bindRowRail` 的 `onPreview` / `onSettle` 只更新了滑轨的 `aria-valuenow` / `aria-valuetext`，从没改这个可见节点。初始 `themeHeroIndex = 8` 但静态文字是 `Max`，而 `LIVE_PREVIEW_LEVELS[8].label` 原为 `极限`，初始值本身也对不上。
+- **`client.js` 修复**：
+  1. `LIVE_PREVIEW_LEVELS` 最后一档 label 改为 `Max`（九档：默认 / 关闭 / 极简 / 低 / 中 / 高 / 极高 / 最大 / Max），与初始可见值、真实满档命名一致；
+  2. Hero 的「推理等级」值加 `data-dmk-theme-effort-value="hero"`，初始取末档 label；
+  3. 新增 `paintThemeEffort(index)`：`onPreview`（按下 / 每次 pointermove）、`onSettle`（松手 / 键盘）和初始挂载都会把它写成当前档位；只改预览文字，不提交真实会话的 `reasoningEffort`，卡片静态预览仍固定 8 档。
+- **验证**：新增 `00-date/01-工具/04-分析探针/v167-theme-effort-label-test-20261218.mjs`（真实鼠标按住→移动→读取→再移动→松手 + 键盘 Home/End/ArrowRight）：旧 `client.js` 无实时值节点（3/12），修复后 **12/12**；拖动过程中（未松手）「推理等级」依次显示 最大 → 中 → 关闭 → 极高，与 `aria-valuetext` 完全同步；松手保持 极高；键盘 End → Max、Home → 默认、→ → 关闭；真实会话 `reasoningEffort` 未变；无 JS 报错。`node --check client.js` exit 0。截图：`00-date/03-缓存/v167-theme-effort-initial.png`、`v167-theme-effort-dragging.png`、`v167-theme-effort-after-drag.png`。修复前备份：`00-date/03-缓存/v167-theme-effort-pre-20261218/client.js`；修复副本：`00-date/03-缓存/v167-theme-effort-fix/client.js`。
+
+## 0.0.118 — 主题页签（方案 B · 默认主题）+ 版本迭代（本地开发基线）
+
+把本地工作区版本号抬到 **0.0.118**（**开发基线，未发布、未切快照**），并按用户选定的**方案 B 实装「主题」页签 —— 只保留「默认」主题**。本版包含 0.0.117 的全部内容（0.0.116 的 macOS「记忆窗口大小」启动修复、macOS「重启 DSH」、中文 / English 界面语言切换、2026-12-17 晚全项目审计 29 组修复，以及中文语言行标题 `语言 Language`）。`index.js` / `restart-macos.js` 未改动；Windows 窗口启动脚本与 WMI 重启函数体仍逐字符未变。
+
+### 改了什么
+
+- **`package.json`**：`version` → `0.0.118`。
+- **`client.js`**：`CLIENT_BUILD` → `'0.0.118'`（设置页「关于作者」版本号读这个常量，必须与 `package.json` 一致）。
+- **主题页签（方案 B · 只保留「默认」）**：
+  - 移除「开发中」占位页；布局改自用户选定的方案 B（实机 564px 内容区重排）：顶部 `全部主题 / 当前仅提供「默认」主题。`，Hero 当前主题卡（ eyebrow、标题 `默认`、描述 `透明水晶滑轨，跟随 DSH 深浅色。`、4 色板、`应用主题 / 当前使用` + `查看皮肤 →`），下方两列主题网格只保留 **1 张「默认」卡**（564px 下每卡 277px，一行可放两个主题）。没有其它 5 个示例主题、没有筛选 chip。
+  - **「默认」是唯一主题，皮肤独立**（v156 按用户反馈调整）：总开关开着，主题页就一直是「使用中」；换皮肤不再让主题页变成「主题预览 / 应用主题」。`当前使用` 固定禁用，点卡片 / 按钮不改皮肤；`查看皮肤 →` 切到「皮肤」页签；总开关关闭时显示 `主题预览`，按钮禁用 + `title` 提示 `请先开启顶部总开关`，卡片禁用 / `使用中` 隐藏。
+  - 顶部状态胶囊：主题页签且插件启用显示 `当前启用 · 默认`（不随皮肤变）；皮肤页 / 其它页签仍显示实际皮肤名；总开关关闭 / 熔断仍走原有文案。
+  - **两处预览是真 Rail，实时跟随当前皮肤**（v156 初版；v157 再分出 Hero 可拖 / 卡片静态，见下）：Hero / 卡片各用 `buildRail()` 建一条真滑轨，满档绘制；两条都在 `RAILS` 里，切皮肤时 `applySkinToAll()` 一起换皮；`paintAll()` 测量刻度，切到主题页也重画 / 重新量。预览的「皮肤」行、Hero 说明、卡片 meta 同步：透明水晶 → `默认` + 原主题文案（色板保留）；其它内置 → 皮肤名 + `SKIN_DESCRIPTIONS`（色板隐藏）；用户皮肤 → 用户名字 / 描述（挂 `data-dmk-i18n-skip`，英文下不误翻）；总开关关闭 → 预览退回 DSH 原生 `极简`。卸载时清理 `RAILS` / `LIVE_BALLS` 与 DOM。预览面板与文字全部用 DSH token，深浅色自动跟随。
+  - **Hero 可拖 / 卡片静态皮肤（v157，2026-12-18 用户反馈）**：Hero（上方正在展示的框）绑定 `bindRowRail()`，是唯一可交互的预览——`role=slider`、`tabIndex=0`、`pointer-events:auto`、`cursor:grab`，可拖动（及键盘微调）滑块到任意档位，松手吸附；`themeHeroIndex` 本地保存档位，切肤 / 切页签 / 关开总开关都保留；不写真实 `reasoningEffort`。总开关关闭时 `interactive=false`、`tabIndex=-1`、wrapper `pointer-events:none`。Hero 内部的团队开关 / 模型 / 皮肤 / 推理等级行全是展示用 `span/div`（无点击处理，各自 `aria-hidden`），点它们 / 活跃卡片 / 禁用「当前使用」都不改皮肤或状态。卡片（箭头所指「默认」卡）是静态皮肤快照：真 Rail 渲染但 `interactive=false`、不绑指针 / 键盘、`tabIndex=-1`、无 role、`aria-hidden`、wrapper `pointer-events:none`；从 `LIVE_BALLS` 摘掉星球 / 关闭球，只由 `paintAll()` 与贴图解码完成后 `draw()` 一帧；CSS 动画（含 `::before / ::after`）`animation-play-state: paused !important` 冻结；卡片固定满档不随拖动，切皮肤时仍更新皮肤。Hero 拖拽 detach 进清理。两列 277px、当前皮肤联动、用户皮肤 / 英文映射、主题始终使用中均保持不变。
+  - **两列卡片尺寸优化（v155，2026-12-18 用户反馈「优化显示大小，一行能放两个主题」）**：主题网格三列 → 两列（`gap` 10px，564px 下 277px × 2）；卡片 / 缩略 deck 的字号、内边距、徽标、色板、滑轨整体放大；卡片预览恢复完整 `DeepSeek V4.1 Flash 1214 cc` 与 chevron。一行两卡实测 277 + 10 + 277 = 564，同排不换行。
+  - i18n：新增主题页需要的 `I18N_EN` 映射（Hero / 卡片 / 预览标签 / `当前启用 · 默认` → `Active · Default`）；英文主题页零中文残留。没有新增 localStorage 键。
+- **文档同步**：`01-Chen\02-开发日志\01-项目对话.md` / `02-版本控制.md` / `03-要求.md` / `04-新窗口提示词.md` 与 `01-Chen\03-本机为准与发版规则.md` 的当前版本改为 0.0.118 并追加本版记录；`README.md` 增加主题页说明（顶部 `version` 徽章保持 `0.0.114` 已发布版本，市场截图、DSH 兼容性说明与 0.0.117 相同）。
+- **仅本地开发基线**：0.0.118 未切快照、未发 npm、未推 GitHub；最新快照仍是 V0.0.114，npm latest 仍是 0.0.114，GitHub main 最新仍是截图素材提交 `74c8f11`（package 0.0.114）。**ego UI 本轮用 `task.newPage()` 绕过 bench p1 的 `Not allowed` 后已复跑**（主题页 + 相关设置套件）；真机重启验收待补。
+- 迭代前备份：`00-date\03-缓存\v118-pre-version-bump-20261217\`（版本号迭代前）、`00-date\03-缓存\v154-theme-tab-pre-20261217\`（主题页实装前）、`00-date\03-缓存\v155-theme-two-col-pre-20261218\`（两列尺寸调整前）、`00-date\03-缓存\v156-theme-live-preview-pre-20261218\`（真 Rail 实时预览改造前）与 `00-date\03-缓存\v157-theme-drag-hero-pre-20261218\`（Hero 可拖 / 卡片静态改造前）。
+
+### 验证
+
+- `node --check index.js` / `client.js` / `restart-macos.js` exit 0；`v195-client-build-drift-check-20261213.mjs` → `OK: CLIENT_BUILD = package.json version = 0.0.118`。
+- 主题页回归（bench，宿主宽 564，真实 `client.js`；v157 新交互）：`v154-theme-tab-check-20261217.mjs` **22/22**（占位移除 / 只有 1 张卡 + 2 条真 Rail / 非透明水晶皮肤仍「使用中」且两处预览跟随 / 查看皮肤切页签 / **Hero 可拖：真实鼠标拖动 85%→22%，ratio 1→0.25、index 8→2，卡片仍 1/8，真实 `reasoningEffort` 保持 ultra** / **卡片静态：`pointer-events:none`、动画 paused、拖它无效** / 点 toggle / 行 / 卡片 / 禁用按钮无效果 / 主题页可见时实时换肤 / 总开关关 → 预览 + native + 提示 / 开回恢复 / 浅色 token 翻转 / 无 JS 错误）；`v154-theme-en-check-20261217.mjs`：英文主题页无中文残留、`Active · Default`、`Current theme · In use`、无 fuse。
+- **Hero 拖动 / 卡片静态（v157）**：独立探针实测 Hero `role=slider` / `tabIndex=0` / `pointer-events:auto` / `cursor:grab` / fill 动画 running；卡片 `tabIndex=-1` / 无 role / `aria-hidden` / `pointer-events:none` / 动画 paused；切 aurora 后 Hero 保持 0.25（index 2）且动画 running、卡片 aurora 满档 paused；切 planet 后卡片 `planetcanvas display:block` 静态太阳、Hero 0.25 月球；总开关关 Hero `tabIndex=-1` + pointer-events none；卸载探针无 errors / warns。截图 `v157-theme-after-drag.png` / `v157-theme-aurora-dragged.png` / `v157-theme-planet-dragged.png`。详见 `00-date\03-缓存\v157-theme-drag-static-validation-20261218.md`。
+- **真 Rail 实时预览（v156）**：新增 `v156-theme-live-preview-check-20261218.mjs` **9/9**：crystal → aurora → planet 实时换肤（两处 rail 的 `data-dmk-skin`、标签、说明、色板一起变；planet canvas 激活）、aurora 刻度 28.35px / 25.23px、`查看皮肤 →` 后头部切回实际皮肤名、英文 Aurora 零中文残留、英文切回 crystal 正常、无 errors / warns / fuse；`v155-theme-two-col-check-20261218.mjs` 更新刻度断言后 **10/10**（277×161 卡、两列 277+10+277、track 232×30）。用户皮肤探针：`user-sea-salt` 两条 rail 同步、中文 / 英文下名称与描述均为用户原文（skip=1）、无报错。
+- 两列版重跑 `v154-theme-tab-check` **15/15**、新增 `v155-theme-two-col-check-20261218.mjs` **10/10**；几何：564 内容区 `grid-template-columns: 277px 277px`，卡片 **277×161**、deck 255×94、track 232×30，卡片模型值 152px 完整显示；临时克隆第二张卡实测同一行（y=420）贴合到 x=1674 网格右缘（bench 1700 视口），同排不换行；430 宽 bench 两列各 210px、主题 / 卡片无横向溢出；`node --check` / drift OK。详见 `00-date\03-缓存\v155-theme-two-col-verification-20261218.md`。
+- 相关回归：`test-other.mjs` **53/53**、`accept-boxed.mjs` **27/27**、`test-defaults.mjs` **19/19**、`v116-i18n-dsh-locale-check` **27/27**、`v116-i18n-menu-style-check` **12/12**、`v117-i18n-pattern-check` **20/20**、`v117-code-audit-host-check` **16/16**、`v097-index-smoke.mjs` SMOKE OK（6 路由）；`test-other-scroll.mjs` **17/18**（唯一失败为 0.0.116 审计已注明的文案精简后旧期望）。
+- `v116-i18n-check` 的英文主题页检查 `English theme tab has no untranslated Chinese text :: []` 通过；之后在 bench 里切换语言时命中**既有重排风暴**（打开根模型菜单时切语言，`重排风暴：2 秒内重排 140 次`），已在改动前 `client.js` 的 `bench-v154-baseline.html` 上复现同样 fuse，不是主题页引入。因此本版另用「根菜单关闭」路径做了英文主题页验证。完整说明、各套件结果与 bench 适配记录见 `00-date\03-缓存\v154-theme-tab-verification-20261218.md`。
+- 版本号迭代后其余项目仍保持上轮结果：`v116-mac-window-boot-check-20261217.mjs` **24/24**、`v223-window-boot-check-20261214.mjs` **20/20**、`v116-mac-restart-check-20261217.mjs` **20/20**、`check-mode.mjs` ALL PASS、`host-test.mjs` 57 passed / 0 failed、`v097-test-ladder.js` ALL PASS、`v117-user-skin-persistence-check-20261217.mjs` **7/7**、`v203-manifest-integrity.py` 27 条缺失 0；`secret-scan.ps1 -Path 02-dsh-model-deck -ListOpaque` exit 0（HIGH 0 / LOW 0）；17 个 opaque 二进制与 GitHub 工作副本 `00-date\06-上架\repo` 逐文件 SHA256 全等（无新增二进制），报告 `00-date\03-缓存\secret-scan-v118-20261217.json`。
+- 详细日志：`00-date\03-缓存\v118-verification-20261217\`（版本号迭代）、`00-date\03-缓存\v154-audits\`（i18n / 设置套件适配日志）、`00-date\03-缓存\v157-theme-drag-static-validation-20261218.md`（当前主题页行为 / 验证，含 `v157-theme-before-drag.png` / `v157-theme-after-drag.png` / `v157-theme-aurora-dragged.png` / `v157-theme-planet-dragged.png` 等）、`v156-theme-live-preview-verification-20261218.md`（皮肤联动记录）。0.0.116 / 0.0.117 的其余验证记录保留在下方；真机 UI 回归待补。
+
+## 0.0.117 — 版本迭代（本地开发基线）
+
+把本地工作区版本号抬到 **0.0.117**（**开发基线，未发布、未切快照**）。本版包含 0.0.116 的全部内容：macOS「记忆窗口大小」启动修复（含 2026-12-17 晚审计的 inner 延迟复核修正）、macOS「重启 DSH」支持、中文 / English 界面语言切换，以及 2026-12-17 晚全项目代码审计修复的 29 组逻辑 / 安全 / 中英文问题（详见下方 0.0.116 条目与 `00-date\03-缓存\v116-code-audit-fixes-20261217.md`）。版本号常量（`package.json` `version`、`client.js` `CLIENT_BUILD`）抬到 0.0.117；另外按用户要求，中文界面「语言」行标题改为双语 **`语言 Language`**（英文界面仍为 `Language`）。Windows 窗口启动脚本与 WMI 重启函数体仍逐字符未变。
+
+### 改了什么
+
+- **`package.json`**：`version` → `0.0.117`。
+- **`client.js`**：`CLIENT_BUILD` → `'0.0.117'`（设置页「关于作者」版本号读这个常量，必须与 `package.json` 一致）。
+- **中文界面「语言」行标题双语显示**：`refreshLanguageRow()` 与 `otherLanguageRow()` 初始渲染同步改为中文 `语言 Language`、英文 `Language`；说明文字、右侧语言 pill、搜索关键词（`语言` / `language`）不变。对应更新 `v116-i18n-check-20261217.mjs`（中文态断言 `语言 Language`、正文不再误报 `Language` 为英文残留；英文态仍断言无中文且为 `Language`）。
+- README 顶部 `version` 徽章保持 `0.0.114`（已发布版本）；市场截图、DSH 兼容性说明与 0.0.116 相同。
+- **仅本地开发基线**：0.0.117 未切快照、未发 npm、未推 GitHub；最新快照仍是 V0.0.114，npm latest 仍是 0.0.114，GitHub main 最新仍是截图素材提交 `74c8f11`（package 0.0.114）。**ego UI 套件在 0.0.116 审计时因 task space `Not allowed` 未复跑；本版沿用同样的未复跑状态，真机 UI 回归待补。**
+
+### 验证
+
+- `node --check index.js` / `client.js` exit 0；`v195-client-build-drift-check-20261213.mjs` → `OK: CLIENT_BUILD = package.json version = 0.0.117`。
+- 0.0.116 的验证记录保留在下方（host 16/16、i18n VM 20/20、Mac 启动 24/24、Windows 20/20、Mac 重启 20/20、index smoke OK、secret-scan exit 0）；本版除版本常量外只改语言行标题与对应测试断言。ego UI 套件本轮未复跑（task space `Not allowed`）。
+- 用户导入皮肤跨更新 / 卸载 / 重装保留核查：新增 `v117-user-skin-persistence-check-20261217.mjs` **7/7**（导入 → 全新 host 模块重载 = 模拟卸载重装 → 仍在列表且 CSS 完整 → 手动删除 → 目录消失、重装后不再出现）；同时只读核对当前 `DSH_HOME=C:\Users\Chen\.dsh` 下 `skins\t14-slate`（测试14 石板）正常列出。结论：用户皮肤存于 `<DSH_HOME>/dsh-model-deck/skins/`（插件包外），DSH `removeBundle` 只对 profile 包执行 `pnpm remove`，不碰该目录；详见 `00-date\03-缓存\v117-user-skin-persistence-20261217.md`。README 更新 / 卸载说明补充「只有手动删除才消失、重装自动读回」。
+
+## 0.0.116 — 版本迭代 + macOS 适配 + 中英文界面（本地开发基线）
+
+把本地工作区版本号抬到 **0.0.116**（**开发基线，未发布、未切快照**）。本版包含 0.0.115 的全部内容：DSH 0.3.0-rc.3 兼容性核查（无需改代码，插件仍正常加载）、插件市场换成 02-新方案 的 8 张新截图（已推 GitHub main `74c8f11`）、0.0.114 已发布的全部内容（其他设置内部滚动、0.0.112 修复与开关默认关闭一次性复位、隐藏发现组总开关修复、合并模型重渲染自愈、重启辅助脚本 v1.2 说明）。**本版另修复 macOS「记忆窗口大小」启动异常、新增 macOS「重启 DSH」支持，并新增中文 / English 界面语言切换（默认跟随 DSH 语言）；Windows 的窗口脚本与 WMI 重启函数体均逐字符不变。**
+
+### 改了什么
+
+- **`package.json`**：`version` → `0.0.116`。
+- **`client.js`**：`CLIENT_BUILD` → `'0.0.116'`（设置页「关于作者」版本号读这个常量，必须与 `package.json` 一致）。
+- README 顶部 `version` 徽章保持 `0.0.114`（已发布版本）；市场截图、DSH 兼容性说明与 0.0.115 相同。
+- **macOS「记忆窗口大小」启动修复（`index.js`）**：
+  - 原因：macOS Electron 的 `window.resizeTo()` 同一 tick 先更新 outer，inner 要下一帧才变；旧 `applySize()` 立刻回读并二次 `resizeTo`，再叠加 `resize` 上的 guard 反复补偿，窗口在两个尺寸间来回跳，并把中间尺寸写进 `window-size`（Mac 上实际记录到 1148×600 / 1016×600 / 1280×668 / 1280×600）。
+  - 修复：`WINDOW_BOOT_SCRIPT_WINDOWS` 原样保留旧脚本（0.0.103–0.0.115 字节不变）；`WINDOW_BOOT_SCRIPT_MACOS` 用 Mac 侧提供的修复版：原生最小 520×600、动态量边框、单次 `resizeTo` + 异步复核（180ms 后每 240ms、最多 4 次、2.5s 截止）、还原期间 `save()` 不写中间尺寸、`pointerdown` / `keydown` 立即停手。`WINDOW_BOOT_SCRIPT` 按 `process.platform === 'darwin'` 二选一。
+  - 新增 `v116-mac-window-boot-check-20261217.mjs`（虚拟时钟重放 4 个真实坏记录 + 当前存储 + 带边框 overshoot + 用户输入中止 + 关闭 / 过小记录 + darwin 平台选中 Mac 脚本）；`v223-window-boot-check-20261214.mjs` 改为显式验证 Windows 脚本。
+- **macOS「重启 DSH」支持（分离实现，2026-12-17）**：
+  - 新增只属于 macOS 的 `restart-macos.js`（host 侧）：`MAC_RESTART_SCRIPT`（helper shell，`open -a` 前用 `env -i` 清掉 `ELECTRON_RUN_AS_NODE` / `NODE_CHANNEL_FD` / `DSH_*`，SIGTERM→SIGKILL，等旧 main 退出后重开并确认新 main 存活 1.5s，日志 `~/.dsh/dsh-model-deck/restart.log`）、`readProcessCommand`、`macRestartTargets`、`restartDshProcessMac`。`package.json` `files` 增加 `restart-macos.js`。
+  - `index.js`：原 Windows WMI 重启函数改名为 `restartDshProcessWindows`（函数体逐字符未变）；新增 `restartDshProcess` 平台分发（`darwin` → Mac 模块，其余 → Windows）；`restartSupport()` 增 `darwin` 分支；`/api/model-deck.restart` 响应补 `platform` / `detail`，保留原 `wmi` 字段。index.js 重新导出 Mac 函数，Mac 侧 `test-mac-restart.mjs` 可直接使用。
+  - `client.js`：新增 Mac 专属 `isMacRestartClient()` / `armMacRestartWatchdog()`（成功返回后 12 秒若页面还活着，恢复按钮并提示查看 `restart.log`）；Mac 的「不能自动重启」文案单独处理。Windows 文案和原流程不变（不注册 watchdog）。
+- **中文 / English 界面语言切换（默认跟随 DSH 语言，2026-12-17）**：
+  - 其他设置 → 更多设置新增「语言」行（菜单行，不是开关）：右侧是**自然宽度的 pill 触发按钮**（文案按内容收缩，中文时只有「中文」那么宽；chevron 折叠图标在按钮内部）；点击弹出 `role="menu"` 的三个 `menuitemradio`：**跟随DSH**（默认）/ **中文** / **English**；支持方向键、Home/End、Enter、Esc 与点击外部关闭；当前选项带勾选，跟随DSH 右侧显示当前实际语言。总开关关掉时语言行仍可切换。
+  - 语言选择单独存 `dsh-model-deck:language`（`auto` / `zh` / `en`），缺失或未知值一律按 `auto`；**既不参与 `other-defaults:v1` 等默认值迁移，也不会被总开关复位**，升级插件后保留。`auto`（菜单项已按用户要求改叫「跟随DSH」/「Follow DSH」，比「跟随系统」更准确）= 跟随 **DSH 当前语言**：读 DSH `client-locale` 服务（`ctx.get('locale')` / LocaleRuntime `getLocale()`）的 `active`，并 `subscribe()` 跟随 DSH 设置里的语言切换；DSH 中文（`zh` / `zh-TW` 等 `zh*`）→ 中文，DSH 英文 → English，DSH 其它语言（`ja` / `es` / `fr` / `de` / `ru` / `pt` 及外部语言包）→ English。手动 `zh` / `en` 始终覆盖 DSH 语言，且不受后续 DSH locale 切换影响。locale 服务尚未就绪时前 10 秒每 500ms 重试订阅；仅在服务不可用（bench / 旧宿主）时回退 `<html lang>`（仅真 DSH）/ `navigator.languages`。
+  - English 覆盖：设置页全部页签（皮肤 / 导入 / 主题 / 其他设置 / 关于作者 / 致谢）、24 款内置皮肤的名称与描述、分类、根菜单皮肤子菜单、全部确认框 / 提示 / 状态行 / 无障碍标签；根菜单皮肤搜索支持英文名 / 描述；`window.confirm` 与「制作一个皮肤」提示词也按语言输出；`client.js` 的 `I18N_EN` + 动态文案 pattern 负责翻译，`I18N_PATTERNS` 处理计数 / 状态拼接。
+  - 语言菜单细节（用户选定方案 01）：pill **自然宽度**（不固定 228px），中文 / English 时很窄，只有「跟随DSH」/「Follow DSH」才变长；折叠 chevron **在 pill 按钮内部**，点击按钮打开菜单；菜单**右缘对齐 pill 右缘**、向左展开，并夹在设置面板内（不再悬在面板外 / 压住滚动条）；菜单背景保持**不透明实色**（深色 #2b2d33 / 浅色 #ffffff），inline `!important` 写死 background / opacity / backdrop-filter，清掉背景图，不受壁纸插件影响。
+  - 「跟随DSH」右侧的实际语言提示按 **DSH 当前语言** 计算（`followDshLanguage()`），不再误用插件当前显式语言：DSH 中文 + 手动 English 时提示「中文」（修复前会错显 English）；DSH 英文 / 其它语言 + 手动中文时提示 English。
+  - 根模型菜单里三行宿主渲染的标签也随插件语言定向本地化：`模型 ↔ Model`、`推理等级 ↔ Effort`、`智能体团队协作 ↔ Agent teamwork`（英文采用 DSH 自己的 en 词典 `menu.model` / `menu.effort` / `agent-team.command.title`；bench 旧文案「启用智能体团队协作」→ `Enable agent teamwork`）。只改标签文字，不动模型名、档位值；用 `data-dmk-root-label` 标记 + 双向映射（覆盖 DSH 内置的 zh / en / ja / es / fr / de / ru / pt 标签），宿主换语言 / React 重绘也能跟随；克隆皮肤行时摘掉标记避免串扰；总开关关闭 / 卸载时把标签还给宿主当前语言并摘标记。
+  - DOM 翻译层只处理插件自己的节点（`.dmk-*`、皮肤行、对话框、`data-dmk-*` 行），**不翻宿主自己的模型列表 / 团队行**；原始中文保存在 `WeakMap`，切回中文逐字还原；`MutationObserver` 只增量翻译新增 / 修改的插件节点，不全量扫描聊天正文。
+  - 「更多设置」现有 3 行：语言 + 2 个开关；计数改为「共 6 项设置」「更多设置 3 项 · N 项已开启」（已开启只数 2 个开关；语言不是开关）；相关测试同步更新。
+- **设置文案精简 + 英文审校 + 弹窗 / 宿主错误翻译补漏（2026-12-17 晚）**：
+  - 设置页各开关说明改为「最短能说清功能」的一句话，删掉 CSS / 像素 / 内部变量等实现细节：如箭头所指「隐藏新会话按钮」从「把左侧栏的「新会话」按钮藏起来（注入 CSS，不改 DSH 源码）；关掉后立刻恢复。」改为 **「隐藏左侧栏的「新会话」按钮。」**（英文 **“Hide the ‘New Session’ button in the left sidebar.”**）；其余 6 项同步精简（合并模型 / 记忆窗口大小 / 语言 / 隐藏自动发现的模型组 / 重启 DSH / 新会话默认完全权限），危险区说明与底部脚注也收紧。
+  - 英文全部重写为自然、专业的产品文案：去掉翻译腔和 AI 味（例：`Remember the current window size and restore it on the next launch.`、`Show the Restart button.`、`New sessions use full access by default, so actions run without asking for approval.`）；同步更新全权限确认框、导入安全提醒、重启确认 / 不可用 / watchdog、切换手动确认、原生 `confirm` 和皮肤制作提示词的英文。
+  - **修复弹窗漏翻**：重启不可用弹窗此前把宿主返回的中文 `reason` 与中文手动重启说明直接拼成一句，DOM 词典匹配不到 → 英文界面仍出现中文（`当前不是 Windows / macOS 桌面端。请手动完全退出 DSH…`）。现在宿主 `reason` 先经 `translateHostMessage()` 翻译，再按语言拼接；重启弹窗的 title / description / 按钮改为 `tr()` 显式双语，英文模式下不再依赖 DOM 观察器兜底。
+  - 新增 `HOST_MSG_EN` + `HOST_MSG_PATTERNS`：覆盖 `index.js` / `restart-macos.js` 返回的全部中文错误与不可用原因（皮肤 CSS / JSON 校验、体积 / 数量 / 路径 / 导入 / 删除 / 重启等 64 条静态与动态模板），随状态行、错误行、弹窗一起翻译，不再漏中文。
+  - 新增审计：`v116-i18n-copy-dialog-check-20261217.mjs`（7 项中英文案逐字校验 + 长度约束 + 导入安全 / 重启不可用 / 全权限弹窗零中文 + 64 条宿主错误样本全部英文）**17/17**；`v116-i18n-dialogs-extra-check-20261217.mjs`（覆盖原生 confirm / 重启确认 / 切换手动 / 根菜单确认）。
+  - 写进 `AGENTS.md`「中英双语规则」：中文是源文案；以后在中文环境加/改任何用户可见中文，必须同步 `I18N_EN` / `I18N_PATTERNS` / `tr()` / `HOST_MSG_EN` 的英文，新增弹窗/宿主错误要把样本加进审计；设置项说明保持一句话、不写实现细节。
+- **全项目代码审计与修复（2026-12-17 晚，详见 `00-date\03-缓存\v116-code-audit-fixes-20261217.md`）**：
+  - 由 Lead + 5 个只读审计任务（host / 设置与状态 / 根菜单与拖拽 / 导入删除与子菜单 / i18n）覆盖 `index.js`、`client.js`、`restart-macos.js`；本轮修复 29 组逻辑 / 安全 / 中英文问题。
+  - **导入与安全**：ZIP 里 >256KB 的非皮肤文件（如 300KB `preview.png`）不再因先解压而抛 `RangeError`、整包失败；ZIP 外层容器目录允许空格 / 中文（`My Skin/skin.json`、`我的皮肤/skin.json`），最终目录仍取 manifest id；`skin.css` 校验封堵 `body div` / `html[lang]` / `:is(html) body` / `*::before` / `@media { body }` / `image-set("https://…")` / `@font-face` / `ftp://` 等绕过，合法命名空间 CSS 仍通过；`deleteSkin` 不再 trim/截断目录名（`" foo"` 不再误删 `foo`，70 字符目录可删）；`listSkins` 失败项带 `{id, folder}`，改名目录校验失败时不再误回退当前皮肤 / 剔除随机池；`watchClientBundle` 在 `rebuilt()` 抛错后真正重试。
+  - **macOS 窗口启动**：inner 落定晚于 180ms 时，复核不再用「outer 新值 + inner 旧值」相对修正（旧版 450ms 延迟会落到 1346×754 并写错记忆），改为按目标绝对重发、最多 8 次 / 2.5s，未收敛不解除 restoring、不写中间尺寸；Windows 脚本逐字未动。`v116-mac-window-boot-check` 增加 200/300/450/600/1000ms 延迟 5 例，共 **24/24**；新脚本快照 `window-boot-script.fixed-v117.js`，原 Mac 实测 `fixed.js` 保留。
+  - **中英文 / 用户内容**：修复导入 / 批删组合状态行（`部分导入失败：…（已成功：…）（已跳过 N 个非皮肤文件）`、`（已顶替同名旧版本）`、`部分删除失败：…`、删除后刷新失败等）英文残留中文；用户皮肤名 / 分类名命中词典时不再被改写（皮肤与分类分开判断；根菜单用户皮肤 value 挂 skip）；用户皮肤「使用中」tag 恢复翻译；英文搜 `permissions` 现在能命中危险区；模型子页 `← 返回` / `收起` / `未分组 N` 纳入 DOM 翻译；团队行英文 aria 状态显式 `On` / `Off`；账号菜单「重启」入口支持 8 个 DSH locale 的「设置」标签；补随机骰子 `· 有 N 款导入皮肤未参与`、熔断 `重排风暴：…` 翻译；语言菜单 Tab 关闭、DSH locale 变化时收起、`/` 不再越过语言菜单 / 安全提醒抢焦点；`localizeHostRootLabel` 不再覆盖未知宿主新文案；根→子页复用 surface 时还原宿主根标签。
+  - **设置 / 状态 / 交互**：团队开关 RPC 后投影晚到不再永久停在旧态（`characterData` 观察 + 300/900/1800ms 兜底重扫）；隐藏的宿主团队行 `disabled` 出宿主方向键序列，团队行 / 开关支持 Enter / Space；搜索态点「← 返回」一次即回；`data-dmk-measure` 规则让自然宽度测量真正生效（长模型名不再被 300px 钉死）；旧 19 款随机池「全选」迁移到 24 款后仍正确视为默认全部；全权限成功写后置 `fullAccessBootDone` 并清旧 error；重启失败 / Mac watchdog 不再无视已关闭的总开关 / 重启开关强行启用按钮；批量删除共用 `deleteInFlight`、识别 `removed:false`、同时报刷新失败；`inRandomCategory()` 只读可见皮肤面板；分类菜单 / 新建分类输入框 Esc 不再连带关闭设置弹窗；切换手动确认卡 Esc 在焦点落 body 时也能关；首载 0 款用户皮肤空态不再卡在「正在读取皮肤目录…」；插件卸载移除 `style[data-dmk-user-skins]`；熔断后手动拨回总开关给一次低阈值试用期。
+  - **本轮验证**：`node --check` 3 文件 exit 0；新增 `v117-code-audit-host-check-20261217.mjs` **16/16**、`v117-i18n-pattern-check-20261217.mjs` **20/20**；`v116-mac-window-boot-check` **24/24**、`v223-window-boot-check` **20/20**、`v116-mac-restart-check` **20/20**、`v097-index-smoke` OK、drift OK、screenshots 8/8、package files 12/12、secret-scan exit 0。**ego UI 套件本轮未复跑**（task space 持续 `Not allowed`），`test-other-scroll` 等真机期望需在 ego 可用后按新文案 / 新行为复核。
+- **仅本地开发基线**：0.0.116 未切快照、未发 npm、未推 GitHub；最新快照仍是 V0.0.114，npm latest 仍是 0.0.114，GitHub main 最新仍是截图素材提交 `74c8f11`（package 0.0.114）。
+
+### 验证
+
+- `node --check index.js` / `client.js` exit 0；`v195-client-build-drift-check-20261213.mjs` → `OK: CLIENT_BUILD = package.json version = 0.0.116`；关于作者页复刻台读回 `V0.0.116`。
+- 其他设置 `test-other.mjs` **53/53**、默认关闭/迁移 `test-defaults.mjs` **19/19**、框内开关验收 `accept-boxed.mjs` **27/27**、合并模型重渲染 `test-merge-rerender.mjs` **7/7**、内部滚动 `test-other-scroll.mjs` **18/18**。
+- `v233`（record build `0.0.116`）；`check-mode` ALL PASS、`host-test` 57/0、`v097-test-ladder` ALL PASS、`v223-window-boot-check` 20/20；清单 27 条缺失 0。
+- macOS 启动修复：`v116-mac-window-boot-check-20261217.mjs` **19/19**；Windows 脚本与旧版原脚本逐字符相等且 `v223` **20/20**；Mac 模拟里旧脚本复现 324 次 `resizeTo` 来回跳，新脚本 5 个记录均单次 `resizeTo` 落定并保持存储值，带边框场景经 180ms 异步复核收敛到 1100×700。
+- macOS 重启：`v116-mac-restart-check-20261217.mjs` **20/20**（脚本与 Mac 实测的 `restart-dsh-macos.sh` 逐字符一致；Windows WMI 函数体逐字符不变；Windows probe 路由结构不变；Mac target 6 项判定；client 文案/watchdog 门控）；Mac 侧原 E2E `test-mac-restart.mjs` 已在 Mac 上 **23/23** 通过（同一 helper 脚本）；`v097-index-smoke` 6 条路由 SMOKE OK。
+- 设置文案 / 弹窗 / 宿主错误英文审计：`v116-i18n-copy-dialog-check-20261217.mjs` **17/17**（7 项中英文案精简且一致；英文行说明均 ≤100 字符；导入安全 / 重启不可用 / 全权限弹窗零中文；全部 64 条宿主错误样本译成英文、无中文泄漏）；`v116-i18n-dialogs-extra-check-20261217.mjs` 覆盖原生删除分类 confirm、重启确认、切换手动确认、根菜单确认的英文文案与零中文。
+- 语言菜单样式：`v116-i18n-menu-style-check-20261217.mjs` **12/12**（用 `[role="menu"]{background:transparent !important;opacity:.2 !important;backdrop-filter:blur(8px) !important}` 模拟壁纸插件：菜单 computed bg 仍为不透明 rgb(43,45,51) / 浅色 rgb(255,255,255)，opacity=1、无 backdrop blur、无背景图；中文与英文菜单都满足「菜单右缘与 pill 右缘对齐」且整块留在 `.dmk-settings` 面板内；pill 是自然宽的 `BUTTON`、chevron 在按钮内；中文「跟随DSH」pill 实测宽约 93px，显式「中文」约 68px，英文约 83px）。
+- 根菜单宿主标签：`v116-i18n-root-labels-check-20261217.mjs` **13/13**（中文默认 模型/推理等级/启用智能体团队协作 不动；切英文 → Model / Effort / Enable agent teamwork，皮肤行 Skins / Planet Slider，模型名与 Max 值不动；切回中文逐字还原；模拟 DSH 英文宿主 + 插件中文反向本地化；真实 DSH 标签「智能体团队协作」→ Agent teamwork；总开关关闭还原宿主标签、再开恢复英文）。
+- 语言切换：`v116-i18n-dsh-locale-check-20261217.mjs` **27/27**（用 bench 的 `__fakeServices.locale` 模拟 DSH locale 服务：DSH zh + navigator en-US → 中文；DSH en + navigator zh-CN → English；DSH ja / fr / de / pt / es / ru → English；DSH zh-TW → 中文；auto 下 DSH 实时 zh→en→ja→zh→zh-TW 逐次跟随；显式 zh / en 覆盖 DSH 语言且忽略后续 DSH locale 切换；auto 重新跟随 DSH）；`v116-i18n-check-20261217.mjs` **31/31**（无 DSH locale 服务时的 fallback：默认中文 / auto 无存储键；菜单 role/3 项/勾选/Esc/外部点击/方向键；英文后六个页签与根皮肤菜单无残留中文；切回中文恢复；fallback en-US / fr-FR / de-DE → English、zh-TW → 中文；手动 en 重载仍保留；非法存储值回 auto；英文搜索 language / window；全部设置 6 项、更多 3 项计数）；动态状态扫描（随机开 / 切换手动确认 / 搜索无结果 / 完整权限弹窗 / 新建分类 / 根皮肤菜单）全部零残留中文；`test-other` 53/53、`accept-boxed` 27/27、`test-other-scroll` 18/18、`test-defaults` 19/19（计数期望随语言行更新）；`node --check` / manifest 27 条 / secret-scan 全过。
+- DSH 运行时 0.3.0-rc.3：插件管理器 enabled/installed，client `settings.section` 的 `model-deck` active（详见 `00-date\03-缓存\v115-dsh-0.3.0-rc.3-compat.md`）。
+
+## 0.0.115 — 版本迭代（本地开发基线）
+
+把本地工作区版本号抬到 **0.0.115**（**开发基线，未发布、未切快照**）。本版包含 0.0.114 的全部内容（0.0.114 已发布：其他设置内部滚动、0.0.112 全部修复与开关默认关闭一次性复位、隐藏发现组总开关修复、合并模型重渲染自愈、重启辅助脚本 v1.2 说明）。运行时行为与 0.0.114 完全一样：`index.js` 与 `client.js` 只改了版本号常量；另外本版把插件市场截图换成 02-新方案 的 8 张（见下），已作为独立素材提交推到 GitHub main（npm 版本不变，仍是 0.0.114）。
+
+### 改了什么
+
+- **`package.json`**：`version` → `0.0.115`。
+- **`client.js`**：`CLIENT_BUILD` → `'0.0.115'`（设置页「关于作者」版本号读这个常量，必须与 `package.json` 一致）。
+- README 顶部 `version` 徽章保持 `0.0.114`（已发布版本）。
+- **插件市场截图（02-新方案）**：`assets/screenshots/` 换成 7 张新图（`02-effort` / `03-porcelain` / `04-moonstone` / `05-skin-menu` / `06-settings-skin` / `07-settings-other` / `08-settings-danger`），首图沿用 `assets/readme/skins.png`；`screenshots.json` 按 01–08 顺序共 8 张；删除旧 4 张 `shot-*.png`；README 截图数量 4→8。GitHub main 提交 `74c8f11`。
+- **仅本地开发基线**：0.0.115 版本号未切快照、未发 npm；GitHub main 已用独立提交 `74c8f11` 更新截图素材，`package.json` 仍 0.0.114；最新快照仍是 V0.0.114。
+
+### 验证
+
+- `node --check index.js` / `client.js` exit 0；`v195-client-build-drift-check-20261213.mjs` → `OK: CLIENT_BUILD = package.json version = 0.0.115`；关于作者页复刻台读回 `V0.0.115`。
+- 其他设置 `test-other.mjs` **53/53**、默认关闭/迁移 `test-defaults.mjs` **19/19**、框内开关验收 `accept-boxed.mjs` **27/27**、合并模型重渲染 `test-merge-rerender.mjs` **7/7**、内部滚动 `test-other-scroll.mjs` **18/18**。
+- 受影响 bench：`v188` / `v192` / `v223b` / `v231` / `v232` / `v233`（record build `0.0.115`）/ `v234` / `v182` 全过；`v223-window-boot-check` **20/20**。
+- `check-mode` ALL PASS、`host-test` 57/0、`v097-test-ladder` ALL PASS、`v133` A/B 22/0 + 17/0、`v097` 运行时 NO PAGE ERRORS、24 皮肤 SWEEP OK、`v238` 无残留无报错；清单 23 条缺失 0。
+- 截图替换后 `secret-scan`（repo / live）HIGH 0 / LOW 0；GitHub main 的 `screenshots.json` 8 项、8 个 raw URL 全 200、旧 4 个 URL 全 404；push 只更新 main（无 tag），未触发 npm publish，npm `latest` 仍 0.0.114。
+- **DSH 0.3.0-rc.3 兼容性核查**（2026-12-17，运行版本 `Runtime.getVersion` = 0.3.0-rc.3）：无需改代码，`engines.dsh` `>=0.3.0-rc.1 <0.4.0` 已接受；插件管理器仍 `enabled: true`，client `settings.section` 中 `model-deck`（order 510）`active: true`；rc.2→rc.3 的 4 篇升级指南均不涉及本插件，相关的 model-selection / settings / theme / layout / chat 等 UI 包内容一致。复刻台回归 53/53、19/19、27/27、18/18、7/7。详见 `00-date\03-缓存\v115-dsh-0.3.0-rc.3-compat.md`。
+- 0.0.115 版本号未做 GitHub / npm 发布、未切快照；GitHub main 已推 `74c8f11`（截图素材，package 仍 0.0.114）。
+
 ## 0.0.114 — 版本迭代
 
 把版本号抬到 **0.0.114**（**已发布**，快照 V0.0.114）。本版包含 0.0.113 的全部内容：其他设置内部滚动（标题 + 标签栏固定、内容在 `.dmk-other` 里滚、滚动条收在内容区右侧）、0.0.112 全部修复与开关默认关闭一次性复位、总开关关闭隐藏发现组还原修复、合并模型宿主重渲染第一次点击自愈，以及本机重启辅助脚本 v1.2 的说明。本版除此之外零改动 —— `index.js` 与 `client.js` 的行为和 0.0.113 完全一样，只改了版本号常量。

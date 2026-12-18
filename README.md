@@ -8,13 +8,17 @@
 
 > Provider-grouped model picker with a draggable reasoning-level rail and 24 skins for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness).
 
-![npm](https://img.shields.io/npm/v/dsh-model-deck) ![version](https://img.shields.io/badge/version-0.0.114-blue) ![license](https://img.shields.io/badge/license-MIT-green) ![DSH](https://img.shields.io/badge/DSH-%3E%3D0.3.0--rc.1%20%3C0.4.0-8b5cf6)
+[![GitHub stars](https://img.shields.io/github/stars/constare/dsh-model-deck?logo=github)](https://github.com/constare/dsh-model-deck) [![npm](https://img.shields.io/npm/v/dsh-model-deck)](https://www.npmjs.com/package/dsh-model-deck) ![version](https://img.shields.io/badge/version-0.0.119-blue) ![license](https://img.shields.io/badge/license-MIT-green) ![DSH](https://img.shields.io/badge/DSH-%3E%3D0.3.0--rc.1%20%3C0.4.0-8b5cf6)
+
+维护者 / Maintainer：GitHub [@constare](https://github.com/constare) · npm [~constare](https://www.npmjs.com/~constare) · 仓库 [constare/dsh-model-deck](https://github.com/constare/dsh-model-deck) · 包页 [npmjs.com/package/dsh-model-deck](https://www.npmjs.com/package/dsh-model-deck)
 
 ## 装上以后
 
 - **模型菜单**不再是几十行的平铺列表：一个提供方一行，点开才列出它自己的模型，顶部留一行「返回」。
 - **推理等级**从下拉框变成一根滑轨：拖、点轨道、按方向键都能改，档位多的时候刻度自动变密。
 - **皮肤** 24 款，青花瓷、极光、像素猫、彩虹泡泡都有。模型菜单里就写着当前用的是哪一款，点它能直接在菜单里翻皮肤、搜索、换肤；设置页里还能逐款预览、导入你自己写的 CSS，或者让它每次启动 DSH 时自己换一款。
+- **语言**：设置 → 其他设置 → 更多设置 → 语言，右侧是自然宽度的下拉按钮（文案按内容收缩，chevron 在按钮内），可选「跟随DSH / 中文 / English」。默认「跟随DSH」= 跟随 **DSH 当前语言**：DSH 为中文时显示中文，DSH 为英文时显示 English，DSH 为日 / 法 / 德等其它语言时也显示 English；手动选中文或 English 则不管 DSH 是什么语言都固定显示。选择会被记住（`localStorage` 的 `dsh-model-deck:language`），升级插件不会丢。
+- **主题**：设置 → 滑块设置 → 主题。目前只提供「默认」主题（版式 + 静态皮肤卡片），滑块皮肤独立设置：主题页 Hero 预览的滑块可以拖动（模拟实机；模型 / 皮肤 / 团队开关等行只是展示，不能点），拖动 / 键盘调整时「推理等级」这一行会跟着滑轨实时显示当前档位（只改预览，不改真实会话）；两处预览滑轨和「皮肤」行会实时跟随你当前选的皮肤（透明水晶显示为「默认」，其它皮肤按名字显示），并跟随 DSH 深浅色；总开关开着主题一直是「当前主题 · 使用中」，点「查看皮肤 →」直达皮肤页。主题卡片按两列排列（一行可放两个主题）。
 - 皮肤只换模型菜单里那根滑轨的样子，DSH 其它界面不动；深色和浅色主题都跟着走。
 
 ## 安装
@@ -37,13 +41,13 @@ dsh plugin --profile <profile> add github:constare/dsh-model-deck
 
 装完要**完全退出 DSH（连托盘图标一起退）再启动**——插件的前端代码只在启动时加载一次。
 
-需要 DSH `>=0.3.0-rc.1 <0.4.0`（带 Web 客户端）和 Node.js 20 以上。没有构建步骤，没有运行时依赖。
+需要 DSH `>=0.3.0-rc.1 <0.4.0`（带 Web 客户端；0.3.0-rc.3 实测）和 Node.js 20 以上。没有构建步骤，没有运行时依赖。
 
 ## 更新
 
 市场里「插件 → 已安装」会标出「有新版本」，点「立即更新」；也可以用「全部更新」一次升完。命令行重跑一遍上面的 `add`（或写 `dsh plugin --profile <profile> add dsh-model-deck@latest`）效果一样。刚发布不到一天的版本市场会先按住，点「立即更新」可以立刻装。
 
-更新只换插件本体：你自己导入的皮肤放在 `<DSH_HOME>/dsh-model-deck/skins/`，随机模式和皮肤池存在浏览器 `localStorage`，都不会被动。
+更新只换插件本体：你自己导入的皮肤放在 `<DSH_HOME>/dsh-model-deck/skins/`，更新和卸载都不会删除这个目录，重新安装后会自动读回；随机模式、皮肤池和界面语言存在浏览器 `localStorage`，也不会被动。只有你在界面里点「删除」，或手动删掉 `<DSH_HOME>/dsh-model-deck/skins/<id>/` 这个子文件夹，皮肤才会消失。
 
 ## 卸载
 
@@ -51,7 +55,7 @@ dsh plugin --profile <profile> add github:constare/dsh-model-deck
 dsh plugin --profile <profile> remove dsh-model-deck
 ```
 
-重启 DSH 后生效。导入的皮肤还留在 `<DSH_HOME>/dsh-model-deck/skins/`，不要了直接删这个文件夹。
+重启 DSH 后生效。导入的皮肤还留在 `<DSH_HOME>/dsh-model-deck/skins/`，重新安装插件后会自动读回；不要了在界面里删除，或直接删掉对应的 `<id>/` 子文件夹。
 
 ## 皮肤
 
@@ -107,7 +111,8 @@ dsh plugin --profile <profile> remove dsh-model-deck
 - 展开的提供方不会记住，每次打开菜单都从折叠状态开始。
 - 宽度由根面板和模型面板共用，默认 300px，上限 420px。
 - 打开皮肤文件夹由宿主进程完成，只在桌面端可用，远程浏览器会话里不行。
-- 重启入口依赖桌面端装好的重启脚本（Windows）；其它环境点「重启」只会提示手动重启，不会发请求。
+- 重启入口：Windows 依赖桌面端装好的重启脚本；macOS 使用原生 helper 自动退出并重开（无需额外安装，日志在 `~/.dsh/dsh-model-deck/restart.log`）。其它环境点「重启」只会提示手动重启，不会发请求。
+- 语言切换覆盖本插件自己的界面、内置皮肤名称 / 描述、菜单与弹窗；DSH 宿主的模型名、侧栏和设置框架等自带文字仍跟随 DSH 自己的语言。根模型菜单的「模型 / 推理等级 / 智能体团队协作」行标签会按插件语言本地化（Model / Effort / Agent teamwork）。
 
 插件市场展示的 8 张截图在 [`screenshots.json`](screenshots.json) 里声明。
 
@@ -130,4 +135,4 @@ dsh plugin --profile <profile> remove dsh-model-deck
 
 ---
 
-**English.** `dsh-model-deck` folds the DSH model picker into one row per provider and turns the reasoning-level control into a draggable rail with 24 built-in skins, plus your own CSS skins, a random-skin mode and a settings page for all of it. Install it from DSH settings → Plugins → market, or run `dsh plugin --profile <profile> add dsh-model-deck`, then restart DSH. Update from the market's installed list or by re-running the same command; imported skins and settings are never touched. MIT, with planet textures under CC BY 4.0.
+**English.** `dsh-model-deck` folds the DSH model picker into one row per provider and turns the reasoning-level control into a draggable rail with 24 built-in skins, plus your own CSS skins, a random-skin mode and a settings page for all of it. Install it from DSH settings → Plugins → market, or run `dsh plugin --profile <profile> add dsh-model-deck`, then restart DSH. Update from the market's installed list or by re-running the same command. Your imported skins live outside the plugin package under `<DSH_HOME>/dsh-model-deck/skins/`, so updates and uninstalls keep them and a reinstall picks them up automatically; they disappear only when you delete them in the UI or remove their folder. Imported settings are never touched. MIT, with planet textures under CC BY 4.0.

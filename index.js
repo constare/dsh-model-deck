@@ -22,6 +22,10 @@ import { inflateRawSync } from 'node:zlib'
 import { lstat, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+// macOS 的重启实现独立放在 restart-macos.js（Windows 的 WMI 重启仍在本文件下方）；
+// 这里同时 re-export，Mac 侧测试可以直接从 index.js 取 macRestartTargets / restartDshProcessMac。
+import { MAC_RESTART_SCRIPT, macRestartTargets, restartDshProcessMac } from './restart-macos.js'
+export { MAC_RESTART_SCRIPT, macRestartTargets, restartDshProcessMac }
 
 export const name = 'dsh-model-deck'
 /** The browser-to-host route carrier. */
@@ -36,11 +40,11 @@ export const SKINS_IMPORT_PACKAGE_PATH = '/api/model-deck.skins.import-package'
 export const RESTART_PATH = '/api/model-deck.restart'
 
 /**
- * 「记忆窗口大小」的启动脚本。
+ * 「记忆窗口大小」的启动脚本（按宿主平台二选一）。
  *
- * 桌面壳是页面加载完就把窗口显示出来的，而 Client 插件模块那时还没取到；比那更早的
- * 钩子只有 index 注入表 —— 壳在启动阶段就把这些行交给页面，所以这段脚本能在**首帧
- * 之前**把尺寸还原掉，窗口第一次显示就是对的，不闪。
+ * 桌面壳在页面加载完就显示窗口，而 Client 插件模块那时还没取到；比那更早的钩子只有
+ * index 注入表 —— 壳在启动阶段就把这些行交给页面，所以这段脚本能在**首帧之前**把
+ * 尺寸还原掉，窗口第一次显示就是对的，不闪。
  *
  * 记录就是设置页改的那两个 localStorage 键：
  *   dsh-model-deck:skin-enabled          总开关（'1' / '0'）
@@ -50,8 +54,13 @@ export const RESTART_PATH = '/api/model-deck.restart'
  * 尺寸一律按**内容区的逻辑像素**（innerWidth / innerHeight）记，不碰物理像素：换屏幕
  * 或改缩放比例时逻辑尺寸不变，视觉大小也就跟着不变；真超出当前屏幕可用范围时再收进去。
  * Web 端没有桌面桥，脚本直接返回。
+ *
+ * 平台分流（2026-12-17）：Windows 使用原来的 0.0.103–0.0.115 逻辑（字节不变，避免影响
+ * Windows 上的既有行为）；macOS 使用修复版 —— 原生最小窗口 520×600、单次 resizeTo +
+ * 异步复核、还原期间不写记忆，修掉 macOS 上 outer 先变 / inner 后变时旧 guard 反复
+ * resizeTo 导致窗口来回跳并把中间尺寸写进 localStorage 的问题。
  */
-export const WINDOW_BOOT_SCRIPT = `(function () {
+export const WINDOW_BOOT_SCRIPT_WINDOWS = `(function () {
   try {
     var bridge = globalThis.dshDesktop;
     if (!bridge || bridge.protocolVersion !== 1) return;
@@ -172,6 +181,161 @@ export const WINDOW_BOOT_SCRIPT = `(function () {
   }
 })();`
 
+export const WINDOW_BOOT_SCRIPT_MACOS = `(function () {
+  try {
+    var bridge = globalThis.dshDesktop;
+    if (!bridge || bridge.protocolVersion !== 1) return;
+
+    var ENABLED_KEY = 'dsh-model-deck:skin-enabled';
+    var TOGGLE_KEY = 'dsh-model-deck:remember-window-size';
+    var SIZE_KEY = 'dsh-model-deck:window-size';
+    /* 与 client.js 的 OTHER_DEFAULTS_KEY 同值：0.0.112 的一次性复位没跑之前，
+       旧版留下的 remember-window-size='1' 不能在第一帧就先把窗口拉大。 */
+    var OTHER_DEFAULTS_KEY = 'dsh-model-deck:other-defaults:v1';
+    /* DSH 桌面端主窗口的原生最小尺寸是 520×600（main.js createWindow）；
+       低于它的记录只会被原生窗口夹回最小值，直接当作无效记录。 */
+    var MIN_WIDTH = 520;
+    var MIN_HEIGHT = 600;
+    var MAX_SIZE = 10000;
+
+    function flag(key) {
+      try { return localStorage.getItem(key) === '1' } catch (error) { return false }
+    }
+    function on() { return flag(ENABLED_KEY) && flag(TOGGLE_KEY) && flag(OTHER_DEFAULTS_KEY) }
+
+    function readSize() {
+      try {
+        var text = localStorage.getItem(SIZE_KEY);
+        if (!text) return null;
+        var value = JSON.parse(text);
+        if (!value || typeof value !== 'object') return null;
+        var width = Math.round(Number(value.width));
+        var height = Math.round(Number(value.height));
+        if (!isFinite(width) || !isFinite(height)) return null;
+        if (width < MIN_WIDTH || height < MIN_HEIGHT) return null;
+        if (width > MAX_SIZE || height > MAX_SIZE) return null;
+        return { width: width, height: height };
+      } catch (error) { return null }
+    }
+
+    function writeSize(size) {
+      try { localStorage.setItem(SIZE_KEY, JSON.stringify(size)) } catch (error) {}
+    }
+
+    /* 外框 − 内容区。每次发请求前现量一次。窗口无边框（DSH 的 hiddenInset /
+       hidden 标题栏）时这是 0；有边框时是边框差值。 */
+    function frameSize() {
+      return {
+        w: Math.max(0, Math.round(outerWidth - innerWidth)),
+        h: Math.max(0, Math.round(outerHeight - innerHeight)),
+      };
+    }
+    var availW = Math.round(screen.availWidth) || 1920;
+    var availH = Math.round(screen.availHeight) || 1080;
+
+    function clamp(size) {
+      var frame = frameSize();
+      return {
+        width: Math.min(Math.max(size.width, MIN_WIDTH), Math.max(MIN_WIDTH, availW - frame.w)),
+        height: Math.min(Math.max(size.height, MIN_HEIGHT), Math.max(MIN_HEIGHT, availH - frame.h)),
+      };
+    }
+
+    /* 只发一次 resizeTo：Electron 的 window.resizeTo() 按「窗口外框」设置尺寸。
+       0.0.114 的旧实现在同一个 tick 里立刻回读 innerWidth/innerHeight 并再发一次
+       resizeTo；macOS 上 outer 先更新、inner 要等下一帧才更新，第二次请求用的是
+       「已更新的外框 + 还没更新的内容区」，于是目标 1214×677 被算成 1148×600
+       （2×目标 − 初始 1280×820）。那次 resize 又触发 resize 监听里的 guard，
+       guard 再调 applySize，窗口就在两个尺寸之间来回跳，直到 2.5 秒到或用户
+       碰一下。这里改成：单次请求 + 异步复核；复核只按当前实测值做平移。 */
+    function requestSize(target) {
+      var frame = frameSize();
+      try { window.resizeTo(target.width + frame.w, target.height + frame.h) } catch (error) {}
+    }
+
+    var restoring = false;
+    var saved = on() ? readSize() : null;
+    if (saved !== null) {
+      var target = clamp(saved);
+      restoring = true;
+      requestSize(target);
+
+      var stopped = false;
+      var restoreTimer = null;
+      var attempts = 0;
+      var bootUntil = Date.now() + 2500;
+      var stopRestore = function () {
+        if (stopped) return;
+        stopped = true;
+        restoring = false;
+        if (restoreTimer !== null) { clearTimeout(restoreTimer); restoreTimer = null }
+      };
+      /* 每轮在独立任务里读值，距上一次 resizeTo 至少 180ms（上一轮已经落定），
+         不再把 outer 的新值和 inner 的旧值混在一起算。只按内容区差值平移：
+         outer + (target − inner)。最多补 4 次；用户一动手就立刻停手。 */
+      var check = function () {
+        restoreTimer = null;
+        if (stopped) return;
+        var dw = target.width - Math.round(innerWidth);
+        var dh = target.height - Math.round(innerHeight);
+        if (Math.abs(dw) > 1 || Math.abs(dh) > 1) {
+          // 不用「当前 outer + 差值」相对修正：若 resizeTo 后 inner 尚未落定（>180ms 很常见，
+          // 启动时主线程正忙），会把 outer 新值 + inner 旧值混在一起，越补越偏并把错误尺寸
+          // 写进记忆。每次都按目标绝对重发，幂等；等 inner 追上即收敛。
+          if (Date.now() > bootUntil || attempts >= 8) return; // 不解除 restoring，避免写入未收敛尺寸；用户输入仍可 stopRestore
+          attempts++;
+          requestSize(target);
+          restoreTimer = setTimeout(check, 240);
+          return;
+        }
+        stopRestore();
+      };
+      restoreTimer = setTimeout(check, 180);
+      window.addEventListener('pointerdown', stopRestore, { passive: true });
+      window.addEventListener('keydown', stopRestore, { passive: true });
+    }
+
+    /* ---- 实时记录当前尺寸 ----------------------------------------------
+       托盘关闭只是把窗口藏起来（不会触发 beforeunload），所以尺寸要在
+       resize / 隐藏 / 退出这几个时机都记一次。还原则进行中时一律不写，
+       免得把还没落定的中间尺寸覆盖进记忆。 */
+    function capture() {
+      var width = Math.round(innerWidth);
+      var height = Math.round(innerHeight);
+      if (width < MIN_WIDTH || height < MIN_HEIGHT) return null;
+      return { width: width, height: height };
+    }
+    function save() {
+      if (!on()) return;
+      if (restoring) return;
+      var size = capture();
+      if (size === null) return;
+      var old = readSize();
+      if (old !== null && old.width === size.width && old.height === size.height) return;
+      writeSize(size);
+    }
+
+    var timer = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(timer);
+      timer = setTimeout(save, 600);
+    }, { passive: true });
+    document.addEventListener('visibilitychange', save);
+    window.addEventListener('pagehide', save, { passive: true });
+    window.addEventListener('beforeunload', save, { passive: true });
+    setInterval(function () {
+      if (document.visibilityState !== 'visible') return;
+      save();
+    }, 2000);
+  } catch (error) {
+    /* 一个窗口尺寸偏好绝不能打断启动。 */
+  }
+})();
+`
+
+export const WINDOW_BOOT_SCRIPT =
+  process.platform === 'darwin' ? WINDOW_BOOT_SCRIPT_MACOS : WINDOW_BOOT_SCRIPT_WINDOWS
+
 const SKIN_ID = /^[a-z0-9][a-z0-9-]{0,63}$/
 const FILE_SEGMENT = /^[A-Za-z0-9._-]+$/
 // Windows resolves these names to devices no matter the extension: writing
@@ -217,9 +381,32 @@ function constareValidateCss(css) {
   if (/expression\s*\(/i.test(plain)) throw new Error('skin.css 不允许 expression()')
   if (/javascript\s*:/i.test(plain)) throw new Error('skin.css 不允许 javascript:')
   if (/url\s*\(\s*['"]?\s*(?:https?:)?\/\//i.test(plain)) throw new Error('skin.css 不允许引用网络资源')
+  // 字符串字面量之外仍可能带远程地址（image-set("https://…") / 协议相对 URL）或字体加载。
+  const bare = plain.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""')
+  if (/(?:https?:)?\/\//i.test(plain) || /\b(?:image-set|-webkit-image-set)\s*\(/i.test(bare) || /@font-face\b/i.test(bare)) {
+    throw new Error('skin.css 不允许引用网络资源')
+  }
   // A skin must stay inside the slider; rewriting page-level elements would break the app.
   if (/(?:^|[},])\s*(?:html|body|:root|\*)\s*(?:,|{)/i.test(plain)) {
     throw new Error('skin.css 不允许改写全局元素（html / body / :root / *）')
+  }
+  // 旧规则只匹配段首/} /, 后紧跟的 html|body|:root|*；`body div`、`html[lang]`、
+  // `:is(html) body`、`*::before`、`@media { body { … } }` 都能绕过。这里按规则
+  // prelude 逐个 selector 检查 token（字符串已替换成 ""，不会误伤 content / 属性值）。
+  const preludeRe = /(?:^|[{}])\s*([^{}@]+?)\s*\{/g
+  let prelude
+  while ((prelude = preludeRe.exec(bare)) !== null) {
+    for (const rawSel of prelude[1].split(',')) {
+      const sel = rawSel.trim()
+      if (sel === '') continue
+      if (/(?:^|[\s>+~,(])(?:html|body|:root)(?=$|[\s,.:#[>+~)])/i.test(sel)) {
+        throw new Error('skin.css 不允许改写全局元素（html / body / :root / *）')
+      }
+      // `*` 只在明确挂在用户皮肤命名空间下才允许（如 .dmk-effort[data-dmk-skin=…] *）。
+      if (/(?:^|[\s>+~,(])\*(?=$|[\s,.:#[>+~)])/.test(sel) && sel.indexOf('data-dmk-skin') === -1) {
+        throw new Error('skin.css 不允许改写全局元素（html / body / :root / *）')
+      }
+    }
   }
   return css
 }
@@ -277,22 +464,26 @@ async function listSkins() {
   for (const entry of entries) {
     if (!entry.isDirectory()) continue
     if (!SKIN_ID.test(entry.name)) {
-      errors.push({ id: entry.name, error: '文件夹名只能用小写字母、数字和短横线' })
+      errors.push({ id: entry.name, folder: entry.name, error: '文件夹名只能用小写字母、数字和短横线' })
       continue
     }
     // The whole list travels in one JSON response; cap the count so a smuggled
     // thousand-folder directory cannot stall the settings page.
     if (skins.length >= MAX_USER_SKINS) {
-      errors.push({ id: entry.name, error: '用户皮肤超过 ' + MAX_USER_SKINS + ' 款，已忽略' })
+      errors.push({ id: entry.name, folder: entry.name, error: '用户皮肤超过 ' + MAX_USER_SKINS + ' 款，已忽略' })
       continue
     }
+    let failureId = entry.name
     try {
       const folder = join(root, entry.name)
       const manifest = parseManifest(await readTextCapped(join(folder, 'skin.json'), MAX_FILE_BYTES), entry.name)
+      failureId = manifest.id
       const css = constareValidateCss(await readTextCapped(join(folder, manifest.style), MAX_FILE_BYTES))
       skins.push({ ...manifest, folder: entry.name, css })
     } catch (error) {
-      errors.push({ id: entry.name, error: error instanceof Error ? error.message : String(error) })
+      // folder 是磁盘目录名（删除要用）；id 尽量取 manifest id（手工改名目录 folder≠id 时
+      // 客户端才能用当前选择 / 随机池里的 user-<id> 认出它只是校验失败、不是被删了）。
+      errors.push({ id: failureId, folder: entry.name, error: error instanceof Error ? error.message : String(error) })
     }
   }
   skins.sort((a, b) => a.folder.localeCompare(b.folder))
@@ -420,9 +611,10 @@ export function decodeZip(buffer) {
   const count = buf.readUInt16LE(eocd + 10)
   let cursor = buf.readUInt32LE(eocd + 16)
   // 中央目录把目录条目也算进 count：一个只装几款皮肤的正常 zip 同样会带一堆目录
-  // 项。所以先用宽松的硬上限收条目（防炸弹），真正的 MAX_FILES 只对非目录条目算。
+  // 项。所以先用宽松的硬上限收条目（防炸弹），真正的 MAX_FILES 只对皮肤文件算。
   if (count === 0 || count > MAX_FILES * 8) throw new Error('皮肤包文件数量不合法')
   const entries = []
+  let fileCount = 0
   for (let index = 0; index < count; index += 1) {
     if (buf.readUInt32LE(cursor) !== 0x02014b50) throw new Error('皮肤包目录结构损坏')
     const method = buf.readUInt16LE(cursor + 10)
@@ -434,7 +626,15 @@ export function decodeZip(buffer) {
     const rawName = buf.slice(cursor + 46, cursor + 46 + nameLength).toString('utf8')
     cursor += 46 + nameLength + extraLength + commentLength
     if (rawName.endsWith('/')) continue
-    if (entries.length >= MAX_FILES) throw new Error('皮肤包文件数量不合法')
+    const normalized = rawName.replace(/\\/g, '/')
+    // 预览图 / README 这类非皮肤文件不参与导入，也不该被解压或计入 256KB 单文件上限：
+    // 一个 300KB 的 preview.png 曾让 deflate 抛 RangeError、整包导入失败。
+    if (!ALLOWED_FILE.test(normalized)) {
+      entries.push({ path: normalized, content: null, skipped: true })
+      continue
+    }
+    if (fileCount >= MAX_FILES) throw new Error('皮肤包文件数量不合法')
+    fileCount += 1
     if (buf.readUInt32LE(localOffset) !== 0x04034b50) throw new Error('皮肤包文件头损坏')
     const localNameLength = buf.readUInt16LE(localOffset + 26)
     const localExtraLength = buf.readUInt16LE(localOffset + 28)
@@ -443,9 +643,17 @@ export function decodeZip(buffer) {
     let content
     if (method === 0) content = data
     // Cap the inflated size: a 2 MB package can otherwise expand to gigabytes.
-    else if (method === 8) content = inflateRawSync(data, { maxOutputLength: MAX_FILE_BYTES + 1 })
-    else throw new Error('皮肤包使用了不支持的压缩方式')
-    entries.push({ path: rawName.replace(/\\/g, '/'), content })
+    else if (method === 8) {
+      try {
+        content = inflateRawSync(data, { maxOutputLength: MAX_FILE_BYTES + 1 })
+      } catch (error) {
+        const tooLarge = error !== null && typeof error === 'object'
+          && (error.code === 'ERR_BUFFER_TOO_LARGE' || /Cannot create a Buffer larger/i.test(String(error.message || '')))
+        if (tooLarge) throw new Error('文件太大：' + normalized)
+        throw new Error('皮肤包不是有效的 zip 文件')
+      }
+    } else throw new Error('皮肤包使用了不支持的压缩方式')
+    entries.push({ path: normalized, content })
   }
   return entries
 }
@@ -460,6 +668,13 @@ function slugify(value) {
   return slug
 }
 
+/** ZIP 内的目录前缀（外层容器名）允许空格 / 中文；只拒绝空段、. / .. 和 Windows 保留字符。 */
+const UNSAFE_ZIP_SEGMENT = /[\\:*?"<>|\u0000-\u001f]/
+function isSafeZipPrefix(prefix) {
+  if (prefix === '') return true
+  return prefix.split('/').every((seg) => seg !== '' && seg !== '.' && seg !== '..' && !UNSAFE_ZIP_SEGMENT.test(seg))
+}
+
 /** Import one zip/dshskin package that contains one or more skin folders. */
 async function importSkinPackage(buffer, fileName) {
   const entries = decodeZip(buffer)
@@ -469,17 +684,25 @@ async function importSkinPackage(buffer, fileName) {
   const groups = new Map()
   for (const entry of entries) {
     // 皮肤包就是一个普通 zip：里面常带 README、预览图、macOS 的资源分叉文件，
-    // 宿主从不存这些。文件夹导入已经在 client 侧跳过并计数，这里同样跳过计数，
-    // 不再因为一个无关文件让整包导入失败。
-    if (!ALLOWED_FILE.test(entry.path)) { skipped += 1; continue }
-    const path = safeFilePath(entry.path)
+    // 宿主从不存这些。文件夹导入已经在 client 侧跳过并计数，这里同样跳过计数。
+    if (entry.skipped === true || !ALLOWED_FILE.test(entry.path)) { skipped += 1; continue }
+    const rawPath = String(entry.path || '').replace(/\\/g, '/')
+    const segments = rawPath.split('/')
+    if (rawPath === '' || rawPath.startsWith('/') || segments.some((seg) => seg === '' || seg === '.' || seg === '..')) {
+      throw new Error('文件路径不安全：' + rawPath)
+    }
+    const prefix = segments.slice(0, -1).join('/')
+    // 外层容器目录只是分组名（最终目录取 manifest.id / slugify），允许空格和中文；
+    // 但包内相对文件名仍按 safeFilePath 的 ASCII 规则校验。以前对整条路径逐段按
+    // FILE_SEGMENT 校验，`My Skin/skin.json` 会整包失败。
+    if (!isSafeZipPrefix(prefix)) throw new Error('文件路径不安全：' + rawPath)
+    const relativePath = safeFilePath(segments[segments.length - 1])
+    const path = prefix === '' ? relativePath : prefix + '/' + relativePath
     if (Buffer.byteLength(entry.content, 'utf8') > MAX_FILE_BYTES) throw new Error('文件太大：' + path)
     total += entry.content.length
     if (total > MAX_TOTAL_BYTES) throw new Error('皮肤包解压后太大（上限 1MB）')
-    const slash = path.lastIndexOf('/')
-    const prefix = slash === -1 ? '' : path.slice(0, slash)
     if (!groups.has(prefix)) groups.set(prefix, [])
-    groups.get(prefix).push({ path: slash === -1 ? path : path.slice(slash + 1), content: entry.content.toString('utf8') })
+    groups.get(prefix).push({ path: relativePath, content: entry.content.toString('utf8') })
   }
   const roots = Array.from(groups.keys()).filter((prefix) => {
     const files = groups.get(prefix)
@@ -498,7 +721,7 @@ async function importSkinPackage(buffer, fileName) {
       if (manifestFile === undefined) throw new Error('皮肤包里缺少 skin.json')
       let manifest
       try { manifest = JSON.parse(manifestFile.content) } catch { throw new Error('skin.json 不是合法的 JSON') }
-      const rawId = typeof manifest.id === 'string' ? manifest.id : ''
+      const rawId = manifest !== null && typeof manifest === 'object' && !Array.isArray(manifest) && typeof manifest.id === 'string' ? manifest.id : ''
       const folder = SKIN_ID.test(rawId)
         ? rawId
         : slugify(prefix !== '' ? prefix.split('/').pop() : fileName)
@@ -541,8 +764,11 @@ async function deleteSkin(body) {
   const payload = body !== null && typeof body === 'object' ? body : {}
   // `folder` is the real directory name reported by listSkins; `id` is only the
   // manifest id, which may differ (hand-made folder, renamed directory), so the
-  // folder wins whenever the client sends both.
-  const folder = cleanText(payload.folder !== undefined ? payload.folder : payload.id, 64)
+  // folder wins whenever the client sends both. Do NOT trim or truncate here:
+  // invalid-name folders are listed/deletable too, and `" foo"` must not become
+  // `"foo"` (deleting the wrong folder) while a 70-char folder must still match.
+  const rawFolder = payload.folder !== undefined ? payload.folder : payload.id
+  const folder = typeof rawFolder === 'string' ? rawFolder : ''
   // 目录名不再要求符合 SKIN_ID：listSkins 会把名字不合规的目录列进「读取失败」，如果
   // 删除也要求 SKIN_ID，这些目录在界面里就永远删不掉（导入时目录名又只能是 manifest.id，
   // 所以它们只可能来自用户手工放进去的文件夹）。能不能删交给下面的「是目录 + 里面有
@@ -581,7 +807,8 @@ function powershellQuote(value) {
 }
 
 /**
- * The desktop shortcut's restart helper; it only kills this DSH instance.
+ * Windows-only restart helper (the macOS path lives in restart-macos.js).
+ * It only kills this DSH instance.
  *
  * Do not spawn the helper with Node's `detached`: on Windows it is still a
  * descendant of the DSH process, so the helper's own `taskkill /T` kills the
@@ -589,7 +816,7 @@ function powershellQuote(value) {
  * but never reopened it). Win32_Process.Create runs the helper from WmiPrvSE,
  * outside the DSH process tree.
  */
-async function restartDshProcess(dryRun = false) {
+async function restartDshProcessWindows(dryRun = false) {
   const localAppData = process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local')
   const script = join(localAppData, 'dsh-restart', 'restart_dsh.pyw')
   if (!existsSync(script)) throw new Error('找不到重启脚本：' + script)
@@ -651,24 +878,46 @@ async function restartDshProcess(dryRun = false) {
 }
 
 /**
+ * Platform dispatcher for the RESTART_PATH route. macOS uses the isolated
+ * module restart-macos.js; Windows keeps the unchanged WMI / restart_dsh.pyw
+ * helper above.
+ */
+async function restartDshProcess(dryRun = false) {
+  if (process.platform === 'darwin') return restartDshProcessMac(dryRun)
+  return restartDshProcessWindows(dryRun)
+}
+
+/**
  * Can this host restart DSH at all?
  *
- * The restart entry is a Windows desktop convenience: it shells out to
- * PowerShell + WMI and needs the desktop installer's helper script. On any
+ * Windows shells out to PowerShell + WMI and needs the desktop installer's
+ * helper script; macOS uses the native helper in restart-macos.js. On any
  * other platform, or in a session where the helper was never installed, the
  * request could only fail — so the settings page asks first and, when the
  * answer is no, tells the user to restart by hand instead of firing it.
  */
 function restartSupport() {
+  if (process.platform === 'darwin') {
+    const target = macRestartTargets()
+    if (!target.available) return { available: false, reason: target.reason }
+    return {
+      available: true,
+      reason: '',
+      platform: 'darwin',
+      appPath: target.appPath,
+      mainPid: target.mainPid,
+      hostPid: target.hostPid,
+    }
+  }
   if (process.platform !== 'win32') {
-    return { available: false, reason: '当前不是 Windows 桌面端' }
+    return { available: false, reason: '当前不是 Windows / macOS 桌面端' }
   }
   const localAppData = process.env.LOCALAPPDATA || join(homedir(), 'AppData', 'Local')
   const script = join(localAppData, 'dsh-restart', 'restart_dsh.pyw')
   if (!existsSync(script)) {
     return { available: false, reason: '没有找到重启脚本 ' + script }
   }
-  return { available: true, reason: '' }
+  return { available: true, reason: '', platform: 'win32' }
 }
 
 /** Hand one directory to the desktop file manager; resolves once it really started. */
@@ -760,15 +1009,16 @@ export function watchClientBundle(ctx) {
       let seen = ''
       let busy = false
       void sample().then((value) => {
-        seen = value
         // The bundle may have changed while this plugin was not watching (fresh
         // install, snapshot switched, or a reload of the host half). Recompute
         // the revision once so the next page load is guaranteed to see the
-        // bytes that are on disk right now.
+        // bytes that are on disk right now. Only remember seen after rebuilt()
+        // succeeds, otherwise a transient failure would skip every later retry.
         try {
           registry.rebuilt(CLIENT_BUNDLE_ID)
+          seen = value
         } catch (error) {
-          // A missing artifact is not fatal: the next page load still reads disk.
+          // A missing artifact is not fatal: next tick retries.
         }
       })
       const timer = setInterval(() => {
@@ -777,11 +1027,12 @@ export function watchClientBundle(ctx) {
         void sample()
           .then((value) => {
             if (!live || value === '' || value === seen) return
-            seen = value
             try {
               registry.rebuilt(CLIENT_BUNDLE_ID)
+              seen = value
             } catch (error) {
-              // A malformed bundle must not kill the poll: the next tick retries.
+              // A malformed bundle must not kill the poll: keep seen old so the
+              // next tick retries the same revision.
             }
           })
           .catch(() => {
@@ -880,7 +1131,7 @@ export function apply(ctx) {
         requestBody: 'buffered',
         fetch: async (request) => constareGuarded(async () => deleteSkin(await readJson(request))),
       },
-      // Restart this DSH desktop instance via the user's existing helper.
+      // Restart this DSH desktop instance (Windows helper script / native macOS helper).
       {
         path: RESTART_PATH,
         methods: ['POST'],
@@ -893,7 +1144,13 @@ export function apply(ctx) {
           if (!support.available) throw new Error(support.reason)
           const dryRun = url.searchParams.get('dry') === '1'
           const detail = await restartDshProcess(dryRun)
-          return { restarted: !dryRun, dry: dryRun, wmi: detail.slice(0, 200) }
+          return {
+            restarted: !dryRun,
+            dry: dryRun,
+            platform: process.platform,
+            detail: detail.slice(0, 500),
+            wmi: detail.slice(0, 200),
+          }
         }),
       },
     ]

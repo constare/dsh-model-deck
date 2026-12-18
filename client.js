@@ -3020,36 +3020,124 @@ const TABS_CSS = `
   color: var(--dsw-alias-label-secondary, #9aa8bd);
   background: color-mix(in srgb, currentColor 14%, transparent);
 }
-/* ---- 主题页（占位：开发中） ---- */
-.dmk-theme-wip {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  min-height: 160px;
-  padding: 28px 16px;
-  text-align: center;
-  border: 1px dashed var(--dsw-alias-border-l2, rgba(255, 255, 255, 0.12));
-  border-radius: 12px;
-  background: color-mix(in srgb, currentColor 3%, transparent);
+/* ---- 主题页（0.0.118：方案 B · 当前主题 Hero + 主题卡片；只保留「默认」主题） ----
+   尺寸按实机内容区 564px（824 面板 − 212 左栏 − 24×2 内边距）设计；hero 两栏用
+   minmax(190px, 238px) + 1fr，在 bench 的 430px 窄宿主里也能自适应。
+   预览里的滑轨不是真的滑轨控件：静态复用 .dmk-effort / 透明水晶的样式，aria-hidden，
+   不进 RAILS，不参与键盘 / 拖拽，也不会影响模型菜单或皮肤页。 */
+.dmk-theme { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.dmk-theme [hidden] { display: none !important; }
+.dmk-theme__top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; min-height: 24px; }
+.dmk-theme__top-title { font-size: 11px; font-weight: 600; letter-spacing: .06em; color: var(--dsw-alias-label-secondary, #9aa8bd); }
+.dmk-theme__top-hint { font-size: 11px; line-height: 16px; color: var(--dsw-alias-label-tertiary, #7d8a9c); }
+.dmk-theme__hero {
+  position: relative; display: grid; grid-template-columns: minmax(190px, 238px) minmax(0, 1fr);
+  align-items: center; gap: 10px; padding: 14px 16px; min-height: 182px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-state-business-primary, #5b8cff) 18%, var(--dsw-alias-border-l2, rgba(255, 255, 255, 0.12)));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--dsw-alias-state-business-primary, #5b8cff) 11%, var(--dmk-solid-layer-1, #232324)), var(--dmk-solid-layer-1, #232324));
+  color: var(--dsw-alias-label-primary, #eef2f8);
+  overflow: hidden;
 }
-.dmk-theme-wip__badge {
-  padding: 3px 12px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: var(--dsw-alias-state-warn-primary, #f5a524);
-  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary, #f5a524) 14%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-warn-primary, #f5a524) 30%, transparent);
+.dmk-theme__hero::after {
+  content: ''; position: absolute; width: 240px; height: 240px; right: -70px; top: -120px; border-radius: 50%;
+  background: radial-gradient(circle, var(--dsw-alias-state-business-primary, #5b8cff), transparent 68%);
+  opacity: .16; pointer-events: none;
 }
-.dmk-theme-wip__text {
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.6;
-  color: var(--dsw-alias-label-secondary, #9aa8bd);
+.dmk-theme__copy, .dmk-theme__preview { position: relative; z-index: 1; min-width: 0; }
+.dmk-theme__eyebrow { display: block; font-size: 10px; font-weight: 600; letter-spacing: .08em; color: var(--dsw-alias-state-business-primary, #5b8cff); }
+.dmk-theme__name { margin: 2px 0 0; font-size: 24px; line-height: 1.15; font-weight: 600; letter-spacing: .01em; color: var(--dsw-alias-label-primary, #eef2f8); }
+.dmk-theme__desc { margin: 5px 0 0; font-size: 11px; line-height: 1.55; color: var(--dsw-alias-label-secondary, #9aa8bd); max-width: 240px; }
+.dmk-theme__swatches { display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; }
+.dmk-theme__swatch { display: block; width: 13px; height: 13px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 1px 2px rgba(0, 0, 0, 0.2); }
+.dmk-theme__actions { display: flex; align-items: center; gap: 7px; margin-top: 10px; flex-wrap: wrap; }
+.dmk-theme__apply {
+  height: 28px; padding: 0 13px; border-radius: 9px; border: 1px solid transparent;
+  font: inherit; font-size: 11.5px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer;
+  color: #ffffff; background: var(--dsw-alias-button-info-fill, #4176e6);
 }
+.dmk-theme__apply:hover:not(:disabled) { background: var(--dsw-alias-button-info-hover, #5686fe); }
+.dmk-theme__apply:active:not(:disabled) { transform: translateY(0.5px); }
+.dmk-theme__apply:disabled {
+  cursor: default; font-weight: 500; color: var(--dsw-alias-state-business-primary, #5b8cff);
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, #5b8cff) 10%, transparent);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary, #5b8cff) 28%, transparent);
+}
+.dmk-theme__apply:focus-visible, .dmk-theme__link:focus-visible, .dmk-theme__card:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--dsw-alias-state-business-primary, #5b8cff) 70%, transparent); outline-offset: 2px;
+}
+.dmk-theme__link { height: 28px; padding: 0 11px; border-radius: 9px; font-size: 11px; }
+.dmk-theme__preview { display: grid; place-items: center; }
+.dmk-theme__preview .dmk-theme-deck { width: 100%; max-width: 292px; }
+.dmk-theme__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.dmk-theme__card {
+  display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 10px 9px;
+  border-radius: 15px; border: 1px solid var(--dsw-alias-border-l2, rgba(255, 255, 255, 0.12));
+  background: var(--dmk-solid-layer-1, #232324); color: var(--dsw-alias-label-primary, #eef2f8);
+  font: inherit; text-align: left; cursor: pointer;
+  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.dmk-theme__card:hover:not(:disabled):not(.is-active) { border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary, #5b8cff) 45%, var(--dsw-alias-border-l2, rgba(255, 255, 255, 0.12))); }
+.dmk-theme__card.is-active {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary, #5b8cff) 58%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-business-primary, #5b8cff) 14%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-state-business-primary, #5b8cff) 8%, var(--dmk-solid-layer-1, #232324)), var(--dmk-solid-layer-1, #232324));
+  cursor: default;
+}
+.dmk-theme__card:disabled { cursor: default; opacity: .72; }
+.dmk-theme__card .dmk-theme-deck { width: 100%; }
+.dmk-theme__card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 20px; }
+.dmk-theme__card-name { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.dmk-theme__badge {
+  display: inline-flex; align-items: center; height: 19px; padding: 0 7px; border-radius: 999px;
+  font-size: 10px; font-weight: 600; white-space: nowrap;
+  color: var(--dsw-alias-state-business-primary, #5b8cff);
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary, #5b8cff) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-state-business-primary, #5b8cff) 26%, transparent);
+}
+.dmk-theme__card-meta { font-size: 10.5px; line-height: 15px; color: var(--dsw-alias-label-tertiary, #7d8a9c); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dmk-theme__swatches--sm { margin-top: 0; gap: 4px; flex: none; }
+.dmk-theme__swatches--sm .dmk-theme__swatch { width: 9px; height: 9px; }
+
+/* 主题预览里的缩略模型菜单：全部用宿主 token，深浅色自动跟随；滑轨复用真实皮肤 CSS。 */
+.dmk-theme-deck {
+  display: block; min-width: 0; padding: 10px 12px 12px; border-radius: 14px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(255, 255, 255, 0.12));
+  background: linear-gradient(180deg, var(--dmk-solid-layer-1, #232324), color-mix(in srgb, var(--dsw-alias-label-primary, #eef2f8) 4%, var(--dmk-solid-layer-1, #232324)));
+  color: var(--dsw-alias-label-primary, #eef2f8);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  cursor: default; user-select: none; -webkit-user-select: none;
+}
+.dmk-theme-deck--mini { padding: 9px 11px 10px; border-radius: 12px; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.15); }
+body:not([data-ds-dark-theme]) .dmk-theme-deck { box-shadow: 0 10px 24px rgba(20, 30, 50, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.7); }
+.dmk-theme-deck__row { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 22px; font-size: 11px; line-height: 1; }
+.dmk-theme-deck--mini .dmk-theme-deck__row { height: 19px; font-size: 10px; gap: 6px; }
+.dmk-theme-deck__row--team { height: 24px; margin-bottom: 2px; font-size: 11.5px; font-weight: 600; }
+.dmk-theme-deck__label { flex: none; color: var(--dsw-alias-label-secondary, #9aa8bd); }
+.dmk-theme-deck__value { display: inline-flex; align-items: center; gap: 3px; min-width: 0; color: var(--dsw-alias-state-business-primary, #5b8cff); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dmk-theme-deck__value svg { width: 10px; height: 10px; flex: none; opacity: .65; }
+.dmk-theme-deck--mini .dmk-theme-deck__value svg { width: 11px; height: 11px; }
+.dmk-theme-deck__toggle { position: relative; flex: none; width: 28px; height: 16px; border-radius: 999px; background: var(--dsw-alias-state-business-primary, #5b8cff); }
+.dmk-theme-deck__toggle::after { content: ''; position: absolute; top: 2px; right: 2px; width: 12px; height: 12px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
+/* 两处预览：Hero 是可拖动的真 Rail（只允许拖滑块，其它行纯展示、不可点）；
+   卡片是真 Rail 画出的静态皮肤快照（冻结动画 / 星球只画一帧、不可交互）。 */
+.dmk-theme-deck__rail { margin-top: 7px; pointer-events: none; }
+.dmk-theme-deck__rail:empty { display: none; }
+.dmk-theme-deck--mini .dmk-theme-deck__rail { margin-top: 5px; }
+.dmk-theme-deck__rail .dmk-effort { order: 0; display: block; width: 100%; padding: 0; margin: 0; }
+.dmk-theme-deck__rail .dmk-effort__track { cursor: default; }
+.dmk-theme-deck__rail .dmk-effort__knob { pointer-events: none; }
+.dmk-theme-deck__rail[data-dmk-theme-rail="hero"] { pointer-events: auto; }
+.dmk-theme-deck__rail[data-dmk-theme-rail="hero"] .dmk-effort__track { cursor: grab; }
+.dmk-theme-deck__rail[data-dmk-theme-rail="hero"] .dmk-effort__track[data-dragging="true"] { cursor: grabbing; }
+.dmk-settings.is-off .dmk-theme-deck__rail[data-dmk-theme-rail="hero"] { pointer-events: none; }
+.dmk-settings.is-off .dmk-theme-deck__rail[data-dmk-theme-rail="hero"] .dmk-effort__track { cursor: default; }
+.dmk-theme-deck--mini .dmk-effort,
+.dmk-theme-deck--mini .dmk-effort::before,
+.dmk-theme-deck--mini .dmk-effort::after,
+.dmk-theme-deck--mini .dmk-effort *,
+.dmk-theme-deck--mini .dmk-effort *::before,
+.dmk-theme-deck--mini .dmk-effort *::after { animation-play-state: paused !important; }
 .dmk-settings__panel {
   display: flex;
   flex-direction: column;
@@ -5727,6 +5815,9 @@ const RANDOM_STORAGE = {
    * 老键里 [] 的含义是「全部」，不能原地改口径，所以换新键、读盘时迁移。 */
   poolV2: 'dsh-model-deck:random-pool:v2',
 }
+/* 0.0.87 及更早版本点过「全选」时写入的是一份冻结的 19 款内置 id；0.0.92 加入
+   5 款新皮肤后 SKIN_ORDER 变成 24 项，不能用当前列表判断旧全选池。 */
+const LEGACY_ALL_POOL_IDS = ['native', 'planet', 'gradient', 'holo', 'aurora', 'nyan', 'shard', 'amethyst', 'rose', 'silk', 'prism', 'nebula', 'candy', 'cloud', 'bubbles', 'glass', 'opal', 'salt', 'photon']
 const RANDOM_MODES = [
   { id: '1', label: '点一下', title: '点一下问号滑块，随机换一款' },
   { id: '2', label: '每次启动', title: '每次启动 DSH 随机换一款' },
@@ -5755,7 +5846,7 @@ const FUSE_STORAGE = 'dsh-model-deck:fuse'
 // fuse trip, so shipping a fix does not need the user to clear storage by hand.
 // 「关于作者」页显示的版本号就是它，所以它必须和 package.json 的 version 一致 ——
 // 每次发版后跑 v195-client-build-drift-check-20261213.mjs 复核一次。
-const CLIENT_BUILD = '0.0.114'
+const CLIENT_BUILD = '0.0.119'
 
 const FUSE_WINDOW_MS = 8000
 const FUSE_FAULT_LIMIT = 5
@@ -5909,7 +6000,7 @@ function fuseInfo() {
 // 设置页的皮肤示意：恒为满编 9 格（默认 / 关闭 + 七颗行星），与真机档位数无关。
 const LIVE_PREVIEW_LEVELS = [
   { label: '默认' }, { label: '关闭' }, { label: '极简' }, { label: '低' }, { label: '中' },
-  { label: '高' }, { label: '极高' }, { label: '最大' }, { label: '极限' },
+  { label: '高' }, { label: '极高' }, { label: '最大' }, { label: 'Max' },
 ]
 let skinState = readSkinState()
 const skinListeners = new Set()
@@ -6092,7 +6183,7 @@ function readRandomPool() {
       const picked = Array.from(new Set(legacy.filter((id) => typeof id === 'string' && id !== '')))
       // 0.0.87 的「全选」写的是冻结的 SKIN_ORDER 副本（19 个内置 id 一个不少），那不是
       // 用户手动挑的：按「默认全选」迁移，否则老用户一升级，新导入的皮肤就突然不参与了。
-      const frozenAll = SKIN_ORDER.length > 0 && SKIN_ORDER.every((id) => picked.indexOf(id) >= 0)
+      const frozenAll = LEGACY_ALL_POOL_IDS.every((id) => picked.indexOf(id) >= 0)
       pool = frozenAll ? null : picked
     }
   } catch { pool = null }
@@ -6227,6 +6318,8 @@ function updateSkinState(patch) {
     if (next.enabled === true) {
       // Turning the plugin back on rebuilds both the grouped list and the rail.
       // It is also the user telling us to ignore an earlier automatic shutdown.
+      // 保险丝刚熔断过（手动拨回总开关，而非走「重新尝试」）时也给一次低阈值试用期。
+      if (fuseReason !== '') fuseProbation = true
       fuseReason = ''
       fuseFaultTimes.length = 0
       scanStamp.length = 0
@@ -6371,10 +6464,16 @@ function showSkinModeDialog(skin, onConfirm) {
   const close = () => {
     if (closed) return
     closed = true
-    overlay.removeEventListener('keydown', onKey, true)
+    document.removeEventListener('keydown', onKey, true)
     if (overlay.parentNode !== null) overlay.parentNode.removeChild(overlay)
   }
   function onKey(event) {
+    // 遮罩若被外部卸载（设置页整体卸载）而没走 close()，document 监听要自愈，
+    // 否则它会继续吞全页面的 Escape。
+    if (overlay.isConnected !== true) {
+      document.removeEventListener('keydown', onKey, true)
+      return
+    }
     if (event.key !== 'Escape') return
     event.preventDefault()
     event.stopPropagation()
@@ -6392,9 +6491,10 @@ function showSkinModeDialog(skin, onConfirm) {
   actions.append(cancel, confirm)
   card.append(title, desc, actions)
   overlay.append(card)
-  // 监听挂在遮罩上而不是 document：遮罩一旦成了孤儿（设置页根被卸载），document 级
-  // 的 capture 监听会继续吞掉全局 Escape，别的对话框都关不掉。
-  overlay.addEventListener('keydown', onKey, true)
+  // 监听挂 document 而不是遮罩：点一下卡片文字后焦点会离开按钮落到 body，只挂遮罩时
+  // Esc 收不到。close() 会移除监听；onKey 检查 overlay.isConnected，遮罩被整体卸载时
+  // 自行摘除监听，不会留下吞全局 Escape 的孤儿监听。
+  document.addEventListener('keydown', onKey, true)
   document.body.appendChild(overlay)
   confirm.focus({ preventScroll: true })
 }
@@ -6403,7 +6503,11 @@ function showSkinModeDialog(skin, onConfirm) {
  *  pool/selection gestures, not a request to leave random mode. */
 function inRandomCategory() {
   if (typeof document === 'undefined') return false
-  const active = document.querySelector('.dmk-settings .dmk-cat.is-active')
+  // 皮肤面板和导入面板都有 .dmk-cat；皮肤面板在 DOM 里排在前面，切到导入页后
+  // 它只是 hidden，仍会被 querySelector 命中。只认当前可见的皮肤面板。
+  const panel = document.querySelector('.dmk-settings__panel[data-panel="skin"]')
+  if (panel === null || panel.hidden) return false
+  const active = panel.querySelector('.dmk-cat.is-active')
   return active !== null && active.getAttribute('data-cat') === 'random'
 }
 
@@ -6670,6 +6774,9 @@ async function refreshFullAccess() {
   const latest = readFullAccessRecord()
   fullAccessState.supported = true
   fullAccessState.writable = view.writable
+  // 成功读到真实 view 后清掉旧的保存错误，摘要字才能回到真实状态；否则一次瞬时
+  // 失败会永久盖住「已开启 / 已关闭」。
+  fullAccessState.error = ''
   // Mirror DSH itself. A stored record is only an optimization for restoring
   // the previous preset when turning off; it must not hide a real full-access
   // state that was enabled elsewhere (native 权限 row / config file).
@@ -6704,6 +6811,9 @@ async function setFullAccess(on) {
       if (view.preset === FULL_ACCESS_PRESET) await writePermissionPreset(prev)
       clearFullAccessRecord()
     }
+    // 用户刚刚明确开了/关了，本次启动的「旧记录复位」不再适用；否则若启动对账
+    // 还没成功过（例如上次恢复写失败），下面 refreshFullAccess 会把刚开的全权限又关掉。
+    fullAccessBootDone = true
     // The write is authoritative: paint the settled state immediately instead
     // of waiting for the follow-up describe round-trip.
     fullAccessState.supported = true
@@ -6853,6 +6963,8 @@ function showFullAccessDialog(onConfirm) {
  */
 const SKIN_WORKSHOP_PROMPT = '教我做一款自己的滑块皮肤。先在 ~/.dsh/dsh-model-deck/skins/ 下建一个能立刻跑起来的最简皮肤（圆钮 + 色阶），'
   + '再逐项告诉我每个字段怎么改。一步一步来，每改完一处就让我去设置里的「滑块设置」看效果。'
+const SKIN_WORKSHOP_PROMPT_EN = 'Teach me how to make my own slider skin. First, create a minimal skin under ~/.dsh/dsh-model-deck/skins/ that works right away (a round knob + color levels), then walk me through changing each field one by one. Go step by step, and pause after each change so I can check the result in Settings → Slider Settings.'
+function skinWorkshopPrompt() { return isEnglishUi() ? SKIN_WORKSHOP_PROMPT_EN : SKIN_WORKSHOP_PROMPT }
 
 /** Start a fresh conversation with the workshop prompt pre-filled:
  *  `uiWorkspace.startSession` seeds the new session's draft. Returns false when
@@ -6861,7 +6973,7 @@ function openSkinWorkshop() {
   const workspace = service('uiWorkspace')
   if (workspace === null || typeof workspace.startSession !== 'function') return false
   try {
-    workspace.startSession(undefined, { prompt: SKIN_WORKSHOP_PROMPT })
+    workspace.startSession(undefined, { prompt: skinWorkshopPrompt() })
     return true
   } catch (error) {
     console.warn('[dsh-model-deck] 新建「制作皮肤」对话失败', error)
@@ -6874,7 +6986,7 @@ function copySkinWorkshopPrompt() {
   try {
     const clipboard = typeof navigator === 'undefined' ? null : navigator.clipboard
     if (clipboard !== null && typeof clipboard.writeText === 'function') {
-      void clipboard.writeText(SKIN_WORKSHOP_PROMPT).catch(() => {})
+      void clipboard.writeText(skinWorkshopPrompt()).catch(() => {})
     }
   } catch {
     // A missing clipboard is not worth interrupting the settings page for.
@@ -6908,11 +7020,12 @@ function showRestartDialog(onConfirm, options = {}) {
   const title = document.createElement('div')
   title.className = 'dmk-modal__title'
   title.id = 'dmk-restart-title'
-  title.textContent = options.title || '确认重启 DSH？'
+  title.textContent = options.title || tr('确认重启 DSH？', 'Restart DSH?')
 
   const description = document.createElement('p')
   description.className = 'dmk-modal__desc dmk-modal__desc--warn'
-  description.textContent = options.description || '重启会关闭当前桌面端并重新启动；正在运行的会话会中断。'
+  description.textContent = options.description || tr('重启会关闭当前桌面端并重新启动；正在运行的会话会中断。',
+    'DSH will close and restart. Running sessions will be interrupted.')
 
   const actions = document.createElement('div')
   actions.className = 'dmk-modal__actions'
@@ -6920,11 +7033,11 @@ function showRestartDialog(onConfirm, options = {}) {
   const cancel = document.createElement('button')
   cancel.type = 'button'
   cancel.className = 'dmk-settings__ghost'
-  cancel.textContent = options.cancelLabel || '取消'
+  cancel.textContent = options.cancelLabel || tr('取消', 'Cancel')
   const confirm = document.createElement('button')
   confirm.type = 'button'
   confirm.className = single ? 'dmk-settings__ghost' : 'dmk-modal__danger'
-  confirm.textContent = options.confirmLabel || '重启'
+  confirm.textContent = options.confirmLabel || tr('重启', 'Restart')
   if (!single) actions.appendChild(cancel)
   actions.appendChild(confirm)
   card.appendChild(title)
@@ -6964,6 +7077,7 @@ function showRestartDialog(onConfirm, options = {}) {
  *  the session. A probe that fails keeps the old behaviour — fire the request
  *  and let it fail — so an older host half is never worse off than before. */
 let restartSupportPromise = null
+let macRestartWatchdogTimer = 0
 function probeRestartSupport() {
   if (restartSupportPromise === null) {
     restartSupportPromise = fetch(RESTART_ROUTE + '?probe=1', { method: 'POST' })
@@ -6986,6 +7100,63 @@ function probeRestartSupport() {
   return restartSupportPromise
 }
 
+/** macOS-only client detection for the restart watchdog and fallback wording.
+ *  Windows keeps the original copy and the original "no watchdog" flow. */
+function isMacRestartClient() {
+  try {
+    const uad = navigator.userAgentData
+    if (uad && typeof uad.platform === 'string') return /mac/i.test(uad.platform)
+    return /Mac/i.test(navigator.platform || '') || /Mac OS X/i.test(navigator.userAgent || '')
+  } catch {
+    return false
+  }
+}
+
+/** Restore a restart button after a failed/stalled request, respecting the
+ *  current switches: if the user turned off the master switch or the restart
+ *  feature while the request was in flight, the button must stay disabled. */
+function restoreRestartButton(button, resetLabel, failureLabel) {
+  if (button === null || button === undefined || button.isConnected !== true) return false
+  button.dataset.dmkBusy = '0'
+  if (!restartFeatureOn()) {
+    button.disabled = true
+    if (typeof resetLabel === 'string' && resetLabel !== '') button.textContent = resetLabel
+    return false
+  }
+  button.disabled = false
+  button.textContent = failureLabel
+  return true
+}
+
+/** macOS-only safety net: the helper normally closes this page within seconds.
+ *  If the page is still alive after 12s, restore the button and say so instead
+ *  of leaving it stuck on "重启中…". Windows does not register this timer. */
+function armMacRestartWatchdog(button, resetLabel) {
+  if (macRestartWatchdogTimer !== 0) { window.clearTimeout(macRestartWatchdogTimer); macRestartWatchdogTimer = 0 }
+  macRestartWatchdogTimer = window.setTimeout(() => {
+    macRestartWatchdogTimer = 0
+    if (button === null || button === undefined || button.isConnected !== true) return
+    // 功能在途中被关掉就安静收尾：不要重新启用一个点了也没反应的按钮，也不要弹失效提示。
+    if (!restartFeatureOn()) {
+      button.dataset.dmkBusy = '0'
+      button.disabled = true
+      if (typeof resetLabel === 'string' && resetLabel !== '') button.textContent = resetLabel
+      return
+    }
+    const isCta = button.getAttribute('data-dmk-cta') === 'restart-dsh'
+    button.dataset.dmkBusy = '0'
+    button.disabled = false
+    button.textContent = isCta ? '重启未生效，再点一次' : (resetLabel || '重启')
+    showRestartDialog(null, {
+      title: tr('重启似乎没有生效', 'DSH didn’t restart'),
+      description: tr('DSH 仍在运行，重启助手可能未能终止旧进程。请查看重启助手日志（~/.dsh/dsh-model-deck/restart.log），或手动完全退出 DSH 再启动。',
+        'DSH is still running; the restart helper may not have stopped the old process. Check the helper log (~/.dsh/dsh-model-deck/restart.log), or quit DSH completely and start it again.'),
+      confirmLabel: tr('知道了', 'Got it'),
+      singleAction: true,
+    })
+  }, 12000)
+}
+
 /** Ask the host to restart DSH. The request may tear the page down before it
  *  settles, so this is fire-and-forget from the UI's point of view. */
 function requestRestart(button) {
@@ -6996,12 +7167,24 @@ function requestRestart(button) {
       showRestartDialog(() => performRestart(button))
       return
     }
-    // 重启脚本只在 Windows 桌面端存在：别把注定失败的请求发出去，直接教用户怎么手动重启。
+    // 桌面端支持自动重启（Windows 重启脚本 / macOS 原生 helper）；其它环境别把
+    // 注定失败的请求发出去，直接教用户怎么手动重启。宿主 reason 也是中文文案，
+    // 英文模式下先经 translateHostMessage 译成英文，再和手动重启说明拼起来。
+    const english = isEnglishUi()
+    const reasonRaw = typeof support.reason === 'string' ? support.reason.trim() : ''
+    const reason = reasonRaw === '' ? '' : (english ? translateHostMessage(reasonRaw) : reasonRaw)
+    const manual = isMacRestartClient()
+      ? tr('请手动完全退出 DSH 再启动。', 'Quit DSH completely and start it again.')
+      : tr('请手动完全退出 DSH（连托盘图标一起退）再启动。', 'Quit DSH completely (including the tray icon) and start it again.')
+    let description = manual
+    if (reason !== '') {
+      const sep = english ? (/[.!?]$/.test(reason) ? ' ' : '. ') : (/[。！？]$/.test(reason) ? '' : '。')
+      description = reason + sep + manual
+    }
     showRestartDialog(null, {
-      title: '这个环境不能自动重启',
-      description: (support.reason ? support.reason + '。' : '')
-        + '请手动完全退出 DSH（连托盘图标一起退）再启动。',
-      confirmLabel: '知道了',
+      title: tr('这个环境不能自动重启', 'Automatic restart isn’t available here'),
+      description,
+      confirmLabel: tr('知道了', 'Got it'),
       singleAction: true,
     })
   })
@@ -7026,11 +7209,7 @@ function performRestart(button) {
   } catch (error) {
     window.clearTimeout(timer)
     console.warn('[dsh-model-deck] 重启 DSH 失败', error)
-    if (button !== null && button !== undefined) {
-      button.dataset.dmkBusy = '0'
-      button.disabled = false
-      button.textContent = resetLabel
-    }
+    restoreRestartButton(button, resetLabel, resetLabel)
     return
   }
   Promise.resolve(request)
@@ -7047,18 +7226,20 @@ function performRestart(button) {
         throw new Error('restart route rejected' + detail)
       }
       if (button !== null && button !== undefined) button.textContent = '重启中…'
+      if (isMacRestartClient()) armMacRestartWatchdog(button, resetLabel)
     })
     .catch((error) => {
       console.warn('[dsh-model-deck] 重启 DSH 失败', error)
-      if (button !== null && button !== undefined) {
-        button.dataset.dmkBusy = '0'
-        button.disabled = false
-        button.textContent = '重启失败，再点一次'
-      }
+      restoreRestartButton(button, resetLabel, '重启失败，再点一次')
     })
     .finally(() => { window.clearTimeout(timer) })
 }
 
+/** DSH 自己各 locale 下账号菜单里「设置」的标签；不能用中英两项匹配，否则 ja/es/fr/de/ru/pt
+ *  宿主下重启入口会完全不注入（插件 0.0.116 对非中文宿主统一显示英文 UI）。 */
+const SETTINGS_MENU_LABELS = new Set([
+  '设置', 'Settings', '設定', 'Configuración', 'Paramètres', 'Einstellungen', 'Настройки', 'Configurações',
+])
 /** Add a 重启 item beside the account menu's 设置 row by cloning the menu's
  *  own DOM. The account menu has no plugin extension point; re-apply after
  *  every MutationObserver tick because React can rebuild the portal. */
@@ -7076,7 +7257,7 @@ function installAccountMenuRestart() {
       const items = Array.from(menu.querySelectorAll('[role="menuitem"]'))
       const target = items.find((item) => Array.from(item.querySelectorAll('span')).some((span) => {
         const label = (span.textContent || '').trim()
-        return label === '设置' || label === 'Settings'
+        return SETTINGS_MENU_LABELS.has(label)
       }))
       if (target === undefined) continue
       const wrap = target.parentElement
@@ -7095,7 +7276,7 @@ function installAccountMenuRestart() {
       item.removeAttribute('aria-current')
       const spans = Array.from(item.querySelectorAll(':scope > span'))
       if (spans.length > 0) {
-        const labelSpan = spans.find((span) => ['设置', 'Settings'].includes((span.textContent || '').trim()))
+        const labelSpan = spans.find((span) => SETTINGS_MENU_LABELS.has((span.textContent || '').trim()))
           || spans[1] || spans[0]
         const iconSpan = spans.find((span) => span !== labelSpan && (span.textContent || '').trim() === '')
           || spans.find((span) => span !== labelSpan) || null
@@ -7280,6 +7461,12 @@ function skinFolderOf(item) {
 
 /** Replace the registered user-skin set. Called on every successful list. */
 function applyUserSkins(skins) {
+  // 失败项（listSkins.errors）给的是目录名 folder，而当前选择/随机池记的是 manifest id；
+  // 手工改名目录（folder != id）上一次校验失败时，要靠上一轮 folder→id 映射认出来。
+  const previousFolderToId = new Map()
+  for (const item of userSkins.items) {
+    if (item !== null && typeof item === 'object' && typeof item.id === 'string') previousFolderToId.set(skinFolderOf(item), item.id)
+  }
   for (const item of userSkins.items) {
     const key = userSkinKey(item.id)
     const index = SKIN_ORDER.indexOf(key)
@@ -7311,14 +7498,30 @@ function applyUserSkins(skins) {
   userSkins.duplicates = duplicates
   if (duplicates.length > 0) console.warn('[dsh-model-deck] 皮肤 id 重复，已忽略多余目录：' + duplicates.map((item) => item.id + '@' + item.folder).join('、'))
   injectUserSkinCss()
+  // 本轮校验失败的皮肤：同时收集 manifest id 与目录名（以及上一轮目录名→id 映射），
+  // 避免把改名目录的当前选择 / 随机池误判成「皮肤已删除」。
+  const failedIds = new Set()
+  const failedFolders = new Set()
+  for (const item of userSkins.failures) {
+    if (item === null || typeof item !== 'object') continue
+    if (typeof item.id === 'string' && item.id !== '') {
+      failedIds.add(item.id)
+      const prev = previousFolderToId.get(item.id)
+      if (prev !== undefined) failedIds.add(prev)
+    }
+    if (typeof item.folder === 'string' && item.folder !== '') {
+      failedFolders.add(item.folder)
+      const prev = previousFolderToId.get(item.folder)
+      if (prev !== undefined) failedIds.add(prev)
+    }
+  }
   // A skin can disappear between two runs (folder deleted, import replaced).
   // Fall back to the default instead of painting an unknown key forever — but
   // only when the folder is really gone: a skin that merely failed validation
   // this round is still on disk and must keep the user's choice.
   if (!SKIN_ORDER.includes(skinState.skin)) {
     const missingId = skinState.skin.slice(USER_SKIN_PREFIX.length)
-    const stillThere = isUserSkin(skinState.skin)
-      && userSkins.failures.some((item) => item !== null && typeof item === 'object' && item.id === missingId)
+    const stillThere = isUserSkin(skinState.skin) && (failedIds.has(missingId) || failedFolders.has(missingId))
     if (!stillThere) {
       skinState = { ...skinState, skin: 'planet' }
       persistSkinState()
@@ -7331,9 +7534,19 @@ function applyUserSkins(skins) {
   // 的 id，条带却还报「已选 1 款」，下次掷骰还会退回全部内置。只保留此刻真的注册在册
   // 的 id；本轮只是校验失败的 id 仍在磁盘上，跟上面当前皮肤的兜底同口径，必须留着。
   if (Array.isArray(randomPool) && randomPool.length > 0) {
-    const failedKeys = new Set(userSkins.failures
-      .filter((item) => item !== null && typeof item === 'object' && typeof item.id === 'string')
-      .map((item) => userSkinKey(item.id)))
+    const failedKeys = new Set()
+    for (const item of userSkins.failures) {
+      if (item === null || typeof item !== 'object') continue
+      if (typeof item.id === 'string' && item.id !== '') failedKeys.add(userSkinKey(item.id))
+      if (typeof item.folder === 'string' && item.folder !== '') failedKeys.add(userSkinKey(item.folder))
+    }
+    // 上一轮 folder→id 映射也要保留：旧宿主 errors 只有目录名；当前池里记的是 manifest id。
+    for (const [folder, id] of previousFolderToId) {
+      if (failedFolders.has(folder) || failedIds.has(folder) || failedIds.has(id)) {
+        failedKeys.add(userSkinKey(id))
+        failedKeys.add(userSkinKey(folder))
+      }
+    }
     const kept = randomPool.filter((id) => SKIN_ORDER.includes(id) || failedKeys.has(id))
     if (kept.length !== randomPool.length) {
       randomPool = kept
@@ -7372,7 +7585,10 @@ async function loadUserSkins() {
     userSkins.failures = Array.isArray(data.errors) ? data.errors : []
     // 先清错误再重画：applyUserSkins() 会 notifyUserSkins()，那一帧如果还带着上一次失败
     // 留下的 error，错误行会被画出来，而且之后再也没有人清它（成功路径不再 notify）。
+    // loaded 也必须在 notify 之前置 true：否则首次加载且 0 款皮肤时，导入页空态会被画成
+    // 「正在读取皮肤目录…」，而成功路径之后不再 notify，这句话就永远留在那里。
     userSkins.error = ''
+    userSkins.loaded = true
     applyUserSkins(Array.isArray(data.skins) ? data.skins : [])
     healthy = true
   } catch (error) {
@@ -7710,7 +7926,7 @@ function confirmImportRisk(input) {
     }
     const note = document.createElement('p')
     note.className = 'dmk-warn__note'
-    note.textContent = '本插件只读取 skin.json 与 skin.css，其余文件会被跳过；发现可疑皮肤可在列表中删除。'
+    note.textContent = '本插件只读取 skin.json 和 skin.css，其余文件会被跳过；发现可疑皮肤可在列表中删除。'
     body.append(lead, list, note)
     const actions = document.createElement('div')
     actions.className = 'dmk-warn__actions'
@@ -7961,7 +8177,9 @@ async function handleDeleteUserSkin(id, folder) {
   // Two clicks used to fire two DELETEs; the second one reports failure on an
   // already-gone folder. One dialog, one request.
   if (deleteInFlight) return
-  if (!window.confirm('删除皮肤「' + id + '」？删除后文件会从皮肤目录移除。')) return
+  if (!window.confirm(isEnglishUi()
+    ? 'Delete skin “' + id + '”? This will also remove its files from the skins folder.'
+    : '删除皮肤「' + id + '」？删除后文件会从皮肤目录移除。')) return
   deleteInFlight = true
   try {
     const result = await deleteUserSkinById(target)
@@ -8116,6 +8334,9 @@ function rowFrom(template, label, trailing) {
   row.setAttribute('tabindex', '0')
   row.setAttribute('title', label)
   row.setAttribute(MARK, 'row')
+  // 合成的「← 返回 / 收起 / 父提供方」行没有 dmk-* class；显式纳入 DOM 翻译层，否则
+  // 英文界面下模型子页会残留中文（title / aria 也一起翻）。
+  row.setAttribute('data-dmk-i18n', '1')
 
   const spans = Array.from(row.children).filter((child) => child.tagName === 'SPAN')
   const copy = spans.length > 0 ? spans[0] : null
@@ -8550,11 +8771,17 @@ function rebuild(menu, state, template, providers, signature) {
     event.stopPropagation()
     // 三级（某个提供方正展开着）先收回到二级标题列表；只有二级才真的回根面板。
     // 以前不管展没展开都直接发 Escape，宿主一步跳回根面板，二级那一层就被跳过去了。
-    if (state.expanded !== null) {
+    // 搜索时 layout() 把界面当作 flat（标题全显示、父条目隐藏），此时 expanded 虽还留着
+    // 但界面上并没有「展开态」可收：直接一步一步 Escape，否则第一下只是清掉隐藏的
+    // expanded、焦点落到不可见行，用户得连点两次。
+    const surface = menu.closest('div[data-menu-material]')
+    const search = surface === null ? null : surface.querySelector(SEARCH_SELECTOR)
+    const searching = search !== null && typeof search.value === 'string' && search.value.trim() !== ''
+    if (!searching && state.expanded !== null) {
       toggle(menu, state, state.expanded)
       return
     }
-    pressEscape(menu.closest('div[data-menu-material]'))
+    pressEscape(surface)
     // 宿主切回根面板之后会把焦点落到「模型」那一行（Escape 属于键盘模态），`.cell:focus-visible`
     // 的填充底色就一直留着、鼠标移开也不退。只在鼠标点的时候纠正（event.detail > 0）；
     // 键盘回车触发的那一下保持原样，不打断键盘用户的焦点流。
@@ -8826,6 +9053,9 @@ function arrangeRootPane(surface) {
   if (paneRole === 'group' || cells.length < 1) {
     detachRail(surface)
     unlockForeignCells(surface, null)
+    // 宿主可能复用同一个 surface 从根面板切到模型子页；之前标的根标签如果还留在
+    // 这棵子树里，必须先还给宿主自己的语言，不能把英文/中文标签带进子页。
+    restoreRootRowLabels(surface)
     // 不是根面板（模型列表 / 推理等级 / 插件自己的 detail 面板）：只属于根面板的
     // 那两行必须撤掉，否则会跟着漏进这个面板里。
     dropRootOnlyRows(surface)
@@ -8864,6 +9094,11 @@ function arrangeRootPane(surface) {
       && !child.hasAttribute(MARK) && !child.hasAttribute(SKIN_ROW_ATTR)
       && !child.hasAttribute(TEAM_ROW_ATTR),
   )
+  // 这三行由宿主渲染；给它们的标签打上根标签标记，英文模式下由 i18n 定向翻译
+  // （模型 → Model、推理等级 → Effort、智能体团队协作 → Agent teamwork）。
+  markRootRowLabel(model)
+  if (effort !== null) markRootRowLabel(effort)
+  for (const other of others) markRootRowLabel(other)
   if (model.style.order !== ROOT_ORDER.model) model.style.order = ROOT_ORDER.model
   if (effort !== null && effort.style.order !== ROOT_ORDER.effort) effort.style.order = ROOT_ORDER.effort
   for (const other of others) {
@@ -8908,6 +9143,7 @@ function releaseRootPane(surface) {
   if (entry.skinRow !== null && entry.skinRow !== undefined) entry.skinRow.remove()
   restoreTeamRow(entry.parent, entry.teamRow)
   entry.teamRow = null
+  restoreRootRowLabels(surface)
   entry.model.style.order = ''
   if (entry.effort !== null && entry.effort !== undefined) entry.effort.style.order = ''
   for (const other of entry.others) other.style.order = ''
@@ -9090,6 +9326,7 @@ function pickRowParts(row) {
 function buildSkinRow(entry) {
   const row = entry.model.cloneNode(true)
   stripStateClasses(row)
+  clearRootLabelMarks(row)
   row.setAttribute(SKIN_ROW_ATTR, '')
   row.setAttribute('role', 'menuitem')
   row.setAttribute('tabindex', '-1')
@@ -9111,6 +9348,13 @@ function paintSkinRow(row) {
   const parts = skinRowParts.get(row)
   if (parts === undefined) return
   const name = skinRowName()
+  // 用户导入的皮肤名是用户内容：不能让 DOM 翻译层因为它恰好命中词典（比如叫「极光」）
+  // 就改成内置英文名。value 单独一个宿主节点时挂上 skip；label「皮肤」照常翻译。
+  const valueHost = parts.value.parentElement
+  if (valueHost !== null && valueHost !== row && valueHost.contains(parts.label) !== true) {
+    if (isUserSkin(constareEffectiveSkin())) valueHost.setAttribute('data-dmk-i18n-skip', '1')
+    else valueHost.removeAttribute('data-dmk-i18n-skip')
+  }
   if (parts.label.nodeValue !== '皮肤') parts.label.nodeValue = '皮肤'
   if (parts.value.nodeValue !== name) parts.value.nodeValue = name
   const aria = '皮肤 ' + name + '，打开皮肤选择'
@@ -9191,6 +9435,18 @@ const teamRowOwner = new WeakMap()
 let teamPending = false
 let teamBlocked = false
 let teamDshRow = null
+// 投影文本变化由 characterData observer 触发重排；再补几个短定时器兜底（有的宿主
+// 只更新 store 而不重绘隐藏行），确保 RPC resolve 后不会永远停在旧开关状态。
+const teamRescanTimers = new Set()
+function scheduleTeamRescan() {
+  for (const delay of [300, 900, 1800]) {
+    const timer = window.setTimeout(() => {
+      teamRescanTimers.delete(timer)
+      try { scan() } catch { /* 由保险丝记账 */ }
+    }, delay)
+    teamRescanTimers.add(timer)
+  }
+}
 
 function teamApi() {
   // 每次都重新解析：服务可能中途被宿主注销，缓存住会一直用一个死句柄。
@@ -9236,6 +9492,7 @@ function buildTeamRow(dshRow) {
   // fiber 属性，所以宿主自己的 onClick 不会跟着过来。
   const row = dshRow.cloneNode(true)
   stripStateClasses(row)
+  clearRootLabelMarks(row)
   row.setAttribute(TEAM_ROW_ATTR, '')
   row.setAttribute('role', 'menuitem')
   row.setAttribute('tabindex', '-1')
@@ -9249,6 +9506,7 @@ function buildTeamRow(dshRow) {
   const parts = pickRowParts(row)
   if (parts === null) return null
   const label = parts.label
+  markRootLabelNode(label)
   const stateNode = parts.value
   // 状态文字换成真正的左右开关：宿主那一行仍然保留原样，我们只是不再显示文字。
   const host = stateNode.parentElement
@@ -9271,13 +9529,20 @@ function paintTeamRow(row, dshRow, enabled) {
   const parts = teamRowParts.get(row)
   if (parts === undefined) return
   const texts = teamRowTexts(dshRow)
-  const label = texts === null ? '' : texts.label
-  if (parts.label.nodeValue !== label) parts.label.nodeValue = label
+  const rawLabel = texts === null ? '' : texts.label
+  if (parts.label.nodeValue !== rawLabel) parts.label.nodeValue = rawLabel
+  localizeHostRootLabel(parts.label, isEnglishUi())
   const checked = enabled === true ? 'true' : 'false'
   if (parts.sw.getAttribute('aria-checked') !== checked) parts.sw.setAttribute('aria-checked', checked)
   parts.sw.classList.toggle('is-on', enabled === true && !teamPending)
   const state = texts === null ? '' : texts.state
-  const aria = label + ' ' + state + '，点击切换'
+  const shownLabel = parts.label.nodeValue || rawLabel
+  const stateEn = /^(?:已开启|开启|启用|开启中|on|enabled)$/i.test(state)
+    ? 'On'
+    : (/^(?:已关闭|关闭|停用|off|disabled)$/i.test(state) ? 'Off' : translateText(state))
+  const aria = isEnglishUi()
+    ? shownLabel + (state !== '' ? ' ' + stateEn : '') + ', click to toggle'
+    : rawLabel + ' ' + state + '，点击切换'
   if (row.getAttribute('aria-label') !== aria) row.setAttribute('aria-label', aria)
   const disabled = teamPending ? 'true' : 'false'
   if (row.getAttribute('aria-disabled') !== disabled) row.setAttribute('aria-disabled', disabled)
@@ -9285,7 +9550,10 @@ function paintTeamRow(row, dshRow, enabled) {
 
 function restoreTeamRow(parent, row) {
   const dshRow = parent.querySelector('[' + PANE_ROW_ATTR + '="' + TEAM_PANE_KEY + '"]')
-  if (dshRow !== null) dshRow.style.display = ''
+  if (dshRow !== null) {
+    dshRow.style.display = ''
+    if (dshRow.disabled === true) dshRow.disabled = false
+  }
   if (row !== null && row !== undefined) row.remove()
 }
 
@@ -9312,6 +9580,7 @@ async function toggleTeamMode(row) {
     if (response === null || response === undefined || response.ok !== true) {
       throw new Error('agentTeams.setEnabled rejected')
     }
+    scheduleTeamRescan()
   } catch {
     // 失败就彻底退回宿主原生那一行，让用户还能用它的面板重试。
     teamBlocked = true
@@ -9335,6 +9604,20 @@ function bindTeamRow(row) {
   const sw = parts === undefined ? null : parts.sw
   if (sw === null) return
   sw.addEventListener('click', (event) => {
+    event.preventDefault()
+    event.stopPropagation()
+    void toggleTeamMode(row)
+  })
+  sw.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    event.preventDefault()
+    event.stopPropagation()
+    void toggleTeamMode(row)
+  })
+  // 宿主方向键漫游会落到这一行（它克隆自 button[role=menuitem]）；行本身也必须能
+  // 用键盘切换，否则键盘用户到了团队行按 Enter 没反应、也到不了内部的 span 开关。
+  row.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return
     event.preventDefault()
     event.stopPropagation()
     void toggleTeamMode(row)
@@ -9373,6 +9656,9 @@ function syncTeamRow(entry) {
   if (row.parentElement !== parent) parent.appendChild(row)
   row.style.order = ROOT_ORDER.rest
   dshRow.style.display = 'none'
+  // 宿主 moveFocus 查的是 button[role=menuitem]:not([disabled])；只 display:none 会让
+  // 方向键走到一个不可聚焦的宿主行后卡住。disabled 掉它，让漫游跳过。
+  if (dshRow.disabled !== true) dshRow.disabled = true
   paintTeamRow(row, dshRow, state.enabled)
 }
 
@@ -9455,6 +9741,14 @@ const SKIN_MENU_CSS = `
 [data-dmk-deck-surface][data-dmk-deck-surface] {
   width: min(var(--dmk-pane-width, 300px), calc(100vw - 24px)) !important;
   max-width: min(var(--dmk-pane-width, 300px), calc(100vw - 24px)) !important;
+  min-width: 0 !important;
+}
+/* naturalWidth() 用 data-dmk-measure 临时量内容自然宽度；必须压过上面那条定宽
+   !important，否则面板永远量回 --dmk-pane-width（300px），trackPaneGrowth /
+   PANE_MAX_WIDTH 全是死代码，长模型名/提供方会被裁切。 */
+[data-dmk-deck-surface][data-dmk-deck-surface][data-dmk-measure] {
+  width: max-content !important;
+  max-width: none !important;
   min-width: 0 !important;
 }
 /* 宿主的 .cell 带 min-width:100%。卡片被撑到 420 之后，这个 100% 就等于 420，而
@@ -9836,6 +10130,7 @@ function renderSkinMenuList(view) {
   // 一页放不下时只改渲染区间：view.matches 仍是完整候选，搜索/分类的排序不受翻页影响。
   for (const id of view.matches.slice(offset, offset + SKIN_PAGE_SIZE)) {
     const row = skinMenuRow('dmk-sm-row dmk-sm-skin')
+    if (isUserSkin(id)) row.setAttribute('data-dmk-user-skin', '1')
     if (id === current) {
       row.setAttribute('data-current', 'true')
       row.setAttribute('aria-current', 'true')
@@ -10011,9 +10306,11 @@ function skinMenuSearchMatches(query) {
   const needle = query.trim().toLowerCase()
   if (needle === '') return skinMenuAllSkins()
   return skinMenuAllSkins().filter((id) => {
-    const name = skinMenuName(id).toLowerCase()
-    const desc = (SKIN_DESCRIPTIONS[id] || '').toLowerCase()
-    return name.indexOf(needle) !== -1 || desc.indexOf(needle) !== -1
+    const rawName = skinMenuName(id)
+    const rawDesc = SKIN_DESCRIPTIONS[id] || ''
+    // 英文界面也能按英文名 / 描述搜到内置皮肤；中文名始终可搜。
+    const hay = (rawName + '\n' + rawDesc + '\n' + translateText(rawName) + '\n' + translateText(rawDesc)).toLowerCase()
+    return hay.indexOf(needle) !== -1
   })
 }
 
@@ -11582,7 +11879,10 @@ function dropRootOnlyRows(surface) {
   // 宿主那行团队协作我们之前藏过；模型面板里它本来就不存在，但万一宿主把它
   // 渲染在这里，也得还回去，不能留一个看不见的入口。
   const dshRow = surface.querySelector('[' + PANE_ROW_ATTR + '="' + TEAM_PANE_KEY + '"]')
-  if (dshRow !== null && dshRow.style.display === 'none') dshRow.style.display = ''
+  if (dshRow !== null && dshRow.style.display === 'none') {
+    dshRow.style.display = ''
+    if (dshRow.disabled === true) dshRow.disabled = false
+  }
 }
 
 function ensureSurface(surface) {
@@ -11604,6 +11904,11 @@ function ensureSurface(surface) {
   if (mergeModels() !== true) {
     if (states.has(menu)) forget(menu)
     clearPanelWidth(surface)
+    // 直接打开的模型子页（没有经过根面板）的实底标记是 ensureSurface 临时补的；
+    // 关掉合并后模型列表交还给宿主，别让这条只属于折叠态的标记继续把平铺列表定宽。
+    if (!arranged.has(surface) && surface.getAttribute('data-dmk-deck-surface') === '1') {
+      surface.removeAttribute('data-dmk-deck-surface')
+    }
     // A rail left behind by the root pane would float above the flat list.
     if (skinState.enabled === true) detachRail(surface)
     return true
@@ -11611,6 +11916,13 @@ function ensureSurface(surface) {
   // A model list is on screen, so a rail left over from the root pane would
   // float above it.
   detachRail(surface)
+  // 直接打开模型子页时（当前模型已被删除 / 不在目录里，宿主绕过根面板直接开模型列表）
+  // 这个面板从来没经过 arrangeRootPane / syncEffort，不会带上 data-dmk-deck-surface；
+  // 插件的定宽与实底规则就都不生效。补上同一个标记和宽度来源，让模型子页跟根面板一致。
+  if (skinState.enabled === true) {
+    if (surface.getAttribute('data-dmk-deck-surface') !== '1') surface.setAttribute('data-dmk-deck-surface', '1')
+    if (canonicalWidth > 0) setPaneWidth(surface, canonicalWidth)
+  }
   const allGroups = groupChildren(menu)
   // 开了「隐藏自动发现的模型组」时，这些组不进折叠：既不建标题行，也不在
   // layout() 里被显示出来（显示与否由 applyDiscoveredGroups 单独管）。
@@ -11628,15 +11940,29 @@ function ensureSurface(surface) {
     return true
   }
 
-  // 模板行优先挑一条「中性」的：既不是当前选中的模型，也没被鼠标指着。带状态的那条
-  // 克隆出来会带着宿主的高亮填充色（stripStateClasses 只是兜底）。
+  // 模板行只拿来做克隆（rowFrom 会清掉 selected / optionActive / data-highlighted）。
+  // 不能把宿主的临时高亮当成模板身份的一部分：当前模型已被删除（目录里没有 currentChoice）
+  // 时没有 aria-checked="true" 的行，宿主把第一行标成 data-highlighted；鼠标移进我们合成的
+  // 提供方行时 clearHostHighlight 会摘掉这个高亮，下一次 scan 就会把模板从第 2 行换成第 1 行、
+  // 整批 rebuild，把正被点/已聚焦的行换掉——表现就是提供方列表点不动。开关一下合并（forget
+  // 后重建）或选一个新模型（有了 aria-checked="true" 的选中行）都会让它恢复正常。
+  // 所以：优先复用仍然可用的旧模板；首次选择时避开被宿主高亮的那一行，并取中性行里的最后一条，
+  // 这样「无选中」场景下第一行的高亮怎么变都不会推动模板换人。
   const rows = Array.from(menu.querySelectorAll(ROW_SELECTOR))
-  const template = rows.find(
-    (row) => row.getAttribute('aria-checked') !== 'true' && !row.hasAttribute('data-highlighted'),
-  ) ?? rows[0] ?? null
+  let state = states.get(menu)
+  const priorTemplate = state === undefined ? null : state.template
+  const reusable = priorTemplate !== null && priorTemplate !== undefined
+    && priorTemplate.isConnected && menu.contains(priorTemplate)
+    && priorTemplate.getAttribute('aria-checked') !== 'true'
+    && rows.indexOf(priorTemplate) !== -1
+  let template = reusable ? priorTemplate : null
+  if (template === null) {
+    const candidates = rows.filter((row) => row.getAttribute('aria-checked') !== 'true')
+    const neutral = candidates.filter((row) => !row.hasAttribute('data-highlighted'))
+    template = neutral[neutral.length - 1] ?? candidates[0] ?? rows[0] ?? null
+  }
   if (template === null) return true
 
-  let state = states.get(menu)
   if (state === undefined) {
     state = {
       groups: [], expanded: null, back: null, backRow: null,
@@ -11795,7 +12121,9 @@ function scan() {
 
 /** True when a mutation touched an anchored menu pane (created or changed). */
 function touchesPane(record) {
-  const element = record.target instanceof Element ? record.target : null
+  const element = record.target instanceof Element
+    ? record.target
+    : (record.target instanceof Text ? record.target.parentElement : null)
   if (element !== null && element.closest('[data-menu-material]') !== null) return true
   for (const node of Array.from(record.addedNodes)) {
     if (!(node instanceof Element)) continue
@@ -11817,10 +12145,20 @@ function mountRuntime() {
   // Laying out in the observer callback keeps it in the same task as React's
   // commit: no frame is painted between "flat list" and "parent rows".
   const observer = new MutationObserver((records) => {
-    if (tracked.size === 0 && !records.some(touchesPane)) return
+    // characterData 只在碰到菜单面板时才算数（否则聊天流式文本会不停触发重排）；
+    // childList 保持旧行为：菜单开着时任何新增子树都可能影响布局，照旧 scan。
+    let relevant = false
+    for (const record of records) {
+      if (record.type === 'characterData') {
+        if (touchesPane(record)) { relevant = true; break }
+      } else if (tracked.size > 0 || touchesPane(record)) {
+        relevant = true; break
+      }
+    }
+    if (!relevant) return
     try { scan() } catch (error) { noteFault('观察器重排', error) }
   })
-  observer.observe(document.body, { childList: true, subtree: true })
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true })
 
   const onInput = (event) => {
     const target = event.target
@@ -11869,6 +12207,1311 @@ function unmountRuntime() {
   if (stop !== null) {
     try { stop() } catch { /* a half-built runtime must still be dropped */ }
   }
+  for (const timer of teamRescanTimers) window.clearTimeout(timer)
+  teamRescanTimers.clear()
+}
+
+// ===========================================================================
+// i18n · 中文 / English（0.0.116）
+//
+// 设计：
+//   - 语言设置单独存 dsh-model-deck:language，值 auto | zh | en；缺失 / 未知值 =
+//     auto（跟随 DeepSeek Harness 当前语言）。这个键不参与 any "默认值迁移" 或总开关复位，跨版本保留。
+//   - auto：读 DSH client-locale 的 active locale（并订阅 locale 变化）：
+//     DSH 中文（zh / zh-*）→ 中文；DSH 英文 → English；DSH 其它语言（ja / es /
+//     fr / de / ru / pt / 外部语言包）→ English。手动选 zh / en 时始终覆盖 DSH 语言。
+//     DSH locale 服务不可用时（bench / 旧宿主）才回退到 html lang / navigator。
+//   - 已有 UI 文案大部分是中文硬编码：英文模式下由 DOM 翻译层在插件自己的节点
+//     （.dmk-* / 皮肤行 / 对话框）上翻译；原始中文保存在 WeakMap 里，切回中文会
+//     逐字还原。插件不会翻译宿主自己的文字（模型列表、团队行等）。
+//   - 新功能 / 新文案只需把中文加进 I18N_EN 或 I18N_PATTERNS；语言行 / 菜单直接
+//     用 tr() 生成，带 data-dmk-i18n-skip，不经过 DOM 翻译层。
+// ===========================================================================
+const LANGUAGE_KEY = 'dsh-model-deck:language'
+const LANGUAGE_CHOICES = ['auto', 'zh', 'en']
+const LANGUAGE_DESC_ZH = '插件界面语言，默认跟随 DSH。'
+const LANGUAGE_DESC_EN = 'Plugin interface language. Follows DSH by default.'
+
+const I18N_EN = {
+  "滑块设置": "Slider Settings",
+  "dsh-model-deck 滑块皮肤设置。": "dsh-model-deck slider skin settings.",
+  "皮肤": "Skins",
+  "导入皮肤": "Import skins",
+  "主题": "Theme",
+  "全部主题": "All themes",
+  "当前仅提供「默认」主题。": "Only the “Default” theme is available right now.",
+  "当前主题 · 使用中": "Current theme · In use",
+  "主题预览": "Theme preview",
+  "透明水晶滑轨，跟随 DSH 深浅色。": "Clear Crystal rail that follows DSH’s light and dark themes.",
+  "透明水晶滑轨": "Clear Crystal rail",
+  "当前使用": "In use",
+  "应用主题": "Apply theme",
+  "查看皮肤 →": "View skins →",
+  "当前启用 · 默认": "Active · Default",
+  "模型": "Model",
+  "智能体团队协作": "Agent teamwork",
+  "其他设置": "Other settings",
+  "关于作者": "About",
+  "致谢": "Credits",
+  "手动模式": "Manual mode",
+  "随机模式": "Random mode",
+  "重新尝试": "Try again",
+  "使用中": "In use",
+  "开发中": "In development",
+  "主题功能正在开发中，敬请期待。": "The theme feature is under development. Stay tuned.",
+  "全选": "Select all",
+  "全部": "All",
+  "其他": "Other",
+  "基础": "Basic",
+  "星球": "Planet",
+  "光效": "Glow",
+  "像素": "Pixel",
+  "玻璃": "Glass",
+  "导入": "Import",
+  "随机": "Random",
+  "未分类": "Uncategorized",
+  "极简": "Minimal",
+  "星球滑块": "Planet Slider",
+  "渐变": "Gradient",
+  "全息镭射": "Holo Laser",
+  "极光": "Aurora",
+  "像素彩虹猫": "Pixel Nyan Cat",
+  "镭射碎钻": "Laser Shards",
+  "镭射碎钻-紫晶": "Laser Shards · Amethyst",
+  "镭射碎钻-玫红": "Laser Shards · Rose",
+  "极光丝绸": "Aurora Silk",
+  "棱镜": "Prism",
+  "极光星云": "Aurora Nebula",
+  "像素彩虹糖": "Pixel Candy",
+  "像素云朵": "Pixel Cloud",
+  "彩虹泡泡": "Rainbow Bubbles",
+  "彩绘玻璃": "Stained Glass",
+  "蛋白石": "Opal",
+  "盐湖结晶": "Salt Lake Crystals",
+  "光子环": "Photon Ring",
+  "青花瓷": "Porcelain",
+  "凝霜极光": "Frost Aurora",
+  "透明水晶": "Clear Crystal",
+  "虹彩贝母": "Iridescent Nacre",
+  "月光石": "Moonstone",
+  "DSH 原生白色圆钮，不铺色阶": "Native DSH white knob with no level fill",
+  "九档：默认/关闭 + 月球 / 地球 / 海王星 / 天王星 / 土星 / 木星 / 太阳，少一档少一颗": "Nine levels: default/off + Moon / Earth / Neptune / Uranus / Saturn / Jupiter / Sun; one fewer level, one fewer planet",
+  "七段光谱，只填到档位": "Seven-band spectrum filling only to the current level",
+  "银底流动彩虹膜 + 自转彩环圆钮": "Flowing rainbow film on silver + self-spinning prismatic ring knob",
+  "深空夜色里飘动的绿紫光幕": "Green and violet aurora curtains drifting through the night sky",
+  "8-bit 像素猫拖着六色彩虹尾巴": "8-bit pixel cat trailing a six-color rainbow",
+  "黑玻璃底 32 片碎钻，右半蔚蓝，高光斜扫": "32 crystal shards on black glass, right half azure, highlights sweeping across",
+  "黑玻璃底 32 片碎钻，右半紫晶": "32 crystal shards on black glass, right half amethyst",
+  "黑玻璃底 32 片碎钻，右半玫红": "32 crystal shards on black glass, right half rose",
+  "绛紫绸面，极光在高光里流动": "Deep purple satin with aurora flowing through the highlights",
+  "白棱镜切出七色光带": "A white prism splitting light into seven color bands",
+  "深空星云，紫粉与青蓝缓缓旋转": "A deep-space nebula slowly swirling violet, pink, and cyan",
+  "糖果色像素糖条，甜到发亮": "Candy-colored pixel strips that shimmer",
+  "晴空云朵，软绵绵地飘": "Soft clouds drifting through a clear sky",
+  "粉紫泡泡往上冒，碰壁就破": "Pink and purple bubbles rising and popping on the walls",
+  "彩绘玻璃拼花，阳光透进来": "Stained-glass patterns with sunlight shining through",
+  "乳灰欧泊底嵌二十余片变彩碎块，彩光斜扫": "Milky gray opal with twenty-plus play-of-color chips and iridescent light",
+  "白色龟裂盐壳，洼处淡青卤水": "Cracked white salt crust with pale teal brine in the hollows",
+  "近黑底上一圈暖白光环，亮弧沿线跑": "A warm-white halo on near-black with a bright arc running along it",
+  "白瓷釉槽，钴蓝釉下青海波缓慢横移，青花瓷珠圆钮": "White porcelain trough, cobalt-blue sea waves drifting under the glaze, porcelain bead knob",
+  "磨砂玻璃槽，冷青紫薄荷极光帘幕流动，玻璃珠圆钮": "Frosted glass trough with cyan, violet, and mint aurora curtains, glass bead knob",
+  "几乎全透明的玻璃槽，填充是带棱镜色散的水晶，水晶球圆钮": "Nearly transparent glass trough filled with prism-dispersed crystal, crystal-ball knob",
+  "珍珠白贝母槽，填充是缓慢流动的虹彩伴色，珍珠圆钮": "Pearl-white nacre trough with slowly flowing iridescent light, pearl knob",
+  "乳白月光石槽，填充是缓慢漂移的蓝色晕彩，月光石珠圆钮": "Milky moonstone trough with slowly drifting blue adularescence, moonstone bead knob",
+  "合并模型": "Merge models",
+  "隐藏新会话按钮": "Hide New Session button",
+  "记忆窗口大小": "Remember window size",
+  "隐藏自动发现的模型组": "Hide auto-discovered model groups",
+  "重启 DSH": "Restart DSH",
+  "常用设置": "Common settings",
+  "更多设置": "More settings",
+  "危险区域": "Danger zone",
+  "全部设置": "All settings",
+  "搜索其他设置": "Search other settings",
+  "清除搜索": "Clear search",
+  "没有找到匹配的设置": "No matching settings",
+  "试试「窗口」「模型」「权限」，或者": "Try “window”, “model”, “permissions”, or",
+  "搜索结果": "Search results",
+  "把同一提供方的子模型折叠到父条目下；关闭后平铺显示。": "Group sub-models from the same provider under one parent row. Turn off to restore the flat list.",
+  "隐藏左侧栏的「新会话」按钮。": "Hide the “New Session” button in the left sidebar.",
+  "记住当前窗口大小，下次启动时恢复。": "Remember the current window size and restore it on the next launch.",
+  "隐藏其他插件自动发现的模型组。": "Hide model groups auto-discovered by other plugins.",
+  "开启后显示「重启」按钮。": "Show the Restart button.",
+  "新会话默认完全权限": "New sessions default to full access",
+  "危险": "Danger",
+  "新会话默认使用完全权限，操作不再逐条确认。": "New sessions use full access by default, so actions run without asking for approval.",
+  "重启后仍然开启": "Keep enabled after restart",
+  "默认关闭，只影响新会话。重启 DSH 或升级插件后会自动关闭。开启「重启后仍然开启」可跨重启保留；取消本项也会关闭该开关。": "Off by default and applies to new sessions only. Restarting DSH or updating the plugin turns it off again. Turn on “Keep enabled after restart” to retain it across restarts; disabling this option also disables that switch.",
+  "以上 5 个开关各自记忆，但受顶部总开关控制：总开关关闭时不可操作，已保存的选择也不会被改写。": "The five switches above keep their own settings but are controlled by the master switch. When it is off, they’re disabled and saved settings stay unchanged.",
+  "搜索设置：名称、说明、分组…": "Search settings: name, description, group…",
+  "重启": "Restart",
+  "↻ 重启": "↻ Restart",
+  "重启中…": "Restarting…",
+  "正在重启…": "Restarting…",
+  "重启失败，再点一次": "Restart failed. Try again.",
+  "重启未生效，再点一次": "Restart didn’t take effect. Try again.",
+  "重启似乎没有生效": "DSH didn’t restart",
+  "这个环境不能自动重启": "Automatic restart isn’t available here",
+  "知道了": "Got it",
+  "请手动完全退出 DSH 再启动。": "Quit DSH completely and start it again.",
+  "请手动完全退出 DSH（连托盘图标一起退）再启动。": "Quit DSH completely (including the tray icon) and start it again.",
+  "DSH 仍在运行，重启助手可能未能终止旧进程。请查看重启助手日志（~/.dsh/dsh-model-deck/restart.log），或手动完全退出 DSH 再启动。": "DSH is still running; the restart helper may not have stopped the old process. Check the helper log (~/.dsh/dsh-model-deck/restart.log), or quit DSH completely and start it again.",
+  "请先开启重启功能": "Turn on “Restart DSH” first.",
+  "请先开启顶部总开关": "Turn on the master switch first.",
+  "重启 DSH 桌面端": "Restart the DSH desktop app",
+  "确认重启 DSH？": "Restart DSH?",
+  "全部皮肤": "All skins",
+  "还没有导入的皮肤": "No imported skins yet",
+  "还没有导入任何皮肤": "No skins imported yet",
+  "这个分类暂时还没有皮肤": "No skins in this category yet",
+  "搜索皮肤": "Search skins",
+  "搜索导入的皮肤": "Search imported skins",
+  "搜索名称 / 描述 / id": "Search name / description / id",
+  "清空皮肤搜索": "Clear skin search",
+  "没有匹配的皮肤": "No matching skins",
+  "没有导入任何皮肤。": "No skins were imported.",
+  "选择": "Select",
+  "取消选择": "Deselect all",
+  "批量选择": "Select multiple",
+  "退出批量": "Exit multi-select",
+  "打开目录": "Open folder",
+  "重新读取用户皮肤目录": "Reload user skins folder",
+  "读取皮肤目录失败": "Couldn’t read the skins folder",
+  "正在读取皮肤目录…": "Reading skins folder…",
+  "读取用户皮肤失败：": "Failed to read user skins:",
+  "读取失败": "Read failed",
+  "读取失败，请重试": "Read failed, try again",
+  "刷新": "Refresh",
+  "刷新中…": "Refreshing…",
+  "刷新失败：": "Refresh failed:",
+  "刷新超时：宿主没有响应，请稍后再试。": "Refresh timed out: the host didn’t respond. Try again later.",
+  "导入皮肤包": "Import skin pack",
+  "正在导入…": "Importing…",
+  "正在导入皮肤包…": "Importing skin pack…",
+  "正在打开…": "Opening…",
+  "制作一个皮肤": "Create a skin",
+  "生成一份皮肤模板，方便照着改": "Generate a skin template to customize",
+  "插件": "Plugin",
+  "版本": "Version",
+  "许可": "License",
+  "代码许可": "Code license",
+  "仓库": "Repository",
+  "贴图": "Textures",
+  "交流": "Community",
+  "授权": "Licenses",
+  "文件": "File",
+  "喜欢这个插件？": "Enjoying this plugin?",
+  "如果它帮到了你，可以请作者喝杯咖啡。": "If it helped you, buy the author a coffee.",
+  "去支持发电": "Support on Afdian",
+  "Telegram 交流群": "Telegram group",
+  "插件代码以 MIT 许可开源；第三方素材的许可独立于代码许可。": "Plugin code is MIT-licensed; third-party assets are licensed separately.",
+  "这页会留住那些让界面发光的外部素材与许可信息。": "This page records the external assets and licenses that make the interface shine.",
+  "星球滑块的 地球 / 月球 / 太阳表面纹理来自 Solar System Scope，裁切、压缩后用于滑轨与填充。": "The Planet Slider’s Earth / Moon / Sun surface textures come from Solar System Scope and are cropped and compressed for the track and fill.",
+  "点左侧「导入皮肤」选皮肤文件夹（也支持选包含多个皮肤的父文件夹），或点「导入皮肤包」选一个 .zip / .dshskin；皮肤保存在用户目录，升级插件不会丢。": "Use “Import skins” on the left to pick a skin folder (or a parent folder with multiple skins), or “Import skin pack” to pick a .zip / .dshskin; skins live in your user folder and survive plugin upgrades.",
+  "导入皮肤前的安全提醒": "Security reminder before importing skins",
+  "我已知晓，继续导入": "I understand, continue importing",
+  "我已了解风险，并愿意继续": "I understand the risks and want to continue",
+  "导入皮肤前，请确认来源可信": "Before importing, make sure the source is trustworthy",
+  "只导入你自己写的，或来自官方渠道、你信任的人的皮肤": "Only import skins you wrote yourself, or those from official channels or people you trust.",
+  "皮肤是别人编写的文件，导入后会复制到本机的皮肤目录，并在应用里加载显示。请不要导入来路不明的皮肤，尤其不要导入陌生人主动发来的皮肤包 —— 一旦轻信，可能直接造成财产损失。": "Skins are files written by others. Importing copies them to your local skins folder and loads them in the app. Do not import skins from unknown sources, especially skin packs sent by strangers — trusting them could lead to financial loss.",
+  "皮肤里的名称、描述和样式，可能被用来伪装成「系统提示」，诱导你转账、付费或交出账号密码": "A skin’s name, description, or styles could be used to pose as a “system prompt” and trick you into transferring money, paying, or sharing account credentials.",
+  "以「解锁」「激活」「内部皮肤」等名义要求付费、扫码或转账的，一律是骗局": "Any request for payment, a QR scan, or a money transfer under the guise of “unlocking”, “activating”, or “internal skins” is a scam.",
+  "本插件只读取 skin.json 和 skin.css，其余文件会被跳过；发现可疑皮肤可在列表中删除。": "This plugin only reads skin.json and skin.css; all other files are skipped. You can delete any suspicious skin from the list.",
+  "上一个皮肤还在导入，请稍候再试。": "The previous skin is still importing. Try again in a moment.",
+  "上一个皮肤包还在导入，请稍候再试。": "The previous skin pack is still importing. Try again in a moment.",
+  "导入失败：没有找到含 skin.json 的皮肤文件夹（也可以改用「导入皮肤包」）": "Import failed: no skin folder containing skin.json was found (you can also use “Import skin pack”)",
+  "删除": "Delete",
+  "删除分类": "Delete category",
+  "删除分类「": "Delete category “",
+  "」？删除后文件会从皮肤目录移除。": "”? Deleting also removes its files from the skins folder.",
+  "删除皮肤「": "Delete skin “",
+  "分类名称": "Category name",
+  "分类操作": "Category actions",
+  "+ 新建分类": "+ New category",
+  "重命名…": "Rename…",
+  "取消": "Cancel",
+  "确定": "Confirm",
+  "保存中…": "Saving…",
+  "已新建分类「": "Created category “",
+  "已重命名分类。": "Category renamed.",
+  "已删除分类「": "Deleted category “",
+  "随机换肤": "Random skin",
+  "随机方式": "Random mode",
+  "随机皮肤": "Random skin",
+  "手动选择": "Manual pick",
+  "每次启动": "Each launch",
+  "点一下": "On click",
+  "随机池": "Random pool",
+  "参与随机": "Include in random",
+  "当前模式：手动模式": "Current mode: manual",
+  "当前模式：随机模式": "Current mode: random",
+  "当前方式：每次启动": "Current: each launch",
+  "当前方式：点一下": "Current: on click",
+  "当前方式：手动选择 · 只从勾选的皮肤里抽": "Current: manual pick · draw only from checked skins",
+  "随机方式：每次启动 · 启动时自动换一款": "Random mode: each launch · roll a new skin at startup",
+  "随机方式：点一下 · 点骰子换一款": "Random mode: on click · click the dice for a new skin",
+  "随机方式：手动选择 · 只从勾选的皮肤里抽": "Random mode: manual pick · draw only from checked skins",
+  "启用随机换肤": "Enable random skin",
+  "开启随机后可点一下换肤": "Turn on random skin to switch with a click",
+  "点一下问号滑块，随机换一款": "Click the ? slider to roll a random skin",
+  "每次启动 DSH 随机换一款": "Roll a random skin on every DSH launch",
+  "每次启动 DSH 随机一款 · 本次启动随机到": "A random skin on every launch · rolled this time:",
+  "每次启动 DSH 随机换一款；点下面的滑块可以手动再换。": "Roll a random skin on every DSH launch; click the slider below to switch manually.",
+  "点一下，从": "Click to roll from",
+  "款用户皮肤。": "user skins.",
+  "款里随机换一款": "skins at random",
+  "已关闭 · 保持当前皮肤": "Off · keeping current skin",
+  "总开关关闭 · 随机入口不可用": "Master switch is off · random entry unavailable",
+  "皮肤总开关关闭 · 走原生样式": "Skin master switch off · native styles in use",
+  "随机关闭 · 皮肤由你手动选择": "Random off · choose skins manually",
+  "切换为手动": "Switch to manual",
+  "切换为手动模式": "Switch to manual mode",
+  "切换为手动模式？": "Switch to manual mode?",
+  "手动": "Manual",
+  "默认": "Default",
+  "默认全部": "All",
+  "加入随机池": "Add to random pool",
+  "移出随机池": "Remove from random pool",
+  "清空": "Clear",
+  "没有参与随机的皮肤 · 骰子不会换肤": "No skins in the random pool · the dice won’t switch skins",
+  "款参与随机 · 新导入的皮肤自动加入": "skins participate · newly imported skins join automatically",
+  "款参与随机，新导入的皮肤自动加入。": "skins participate; newly imported skins join automatically.",
+  "只从勾选的这几款里抽。": "Draw only from the checked skins.",
+  "一款都不参与：骰子不会换肤。": "None participate: the dice won’t switch skins.",
+  "勾选参与随机的皮肤，滑块只在这些里挑": "Check the skins in the pool; the slider draws only from them",
+  "勾选参与随机的皮肤 · 已选": "Skins in the random pool · selected",
+  "上一次随机到的皮肤": "Last rolled skin",
+  "本次启动随机到": "Rolled this launch:",
+  "换上了 ·": "Switched ·",
+  "已把": "Moved",
+  "款皮肤移动到「": "skins to “",
+  "」移动到分类": "” to category",
+  "移动到分类": "Move to category",
+  "移动到分类…": "Move to category…",
+  "把选中的皮肤移动到分类": "Move selected skins to a category",
+  "跳转页码": "Jump to page",
+  "跳到第几页": "Jump to page",
+  "跳至": "Go to",
+  "跳至第几页，共": "Go to page, total",
+  "页": "Page",
+  "上一页": "Previous",
+  "下一页": "Next",
+  "皮肤分页": "Skin pages",
+  "分类最多": "At most",
+  "个，先删掉一个再新建。": "categories; delete one before adding another.",
+  "新建一个导入皮肤的分类": "Create a category for imported skins",
+  "把选中的皮肤加入随机皮肤池": "Add selected skins to the random pool",
+  "把选中的皮肤移出随机皮肤池": "Remove selected skins from the random pool",
+  "删除选中的皮肤（文件会从皮肤目录移除）": "Delete selected skins (files are removed from the skins folder)",
+  "删除选中的": "Delete selected",
+  "已删除": "Deleted",
+  "部分删除失败：": "Some deletions failed:",
+  "删除失败：": "Delete failed:",
+  "已删除，但刷新列表失败：": "Deleted, but refreshing the list failed:",
+  "删除后刷新失败：": "Refresh after delete failed:",
+  "部分导入失败：": "Some imports failed:",
+  "导入失败：": "Import failed:",
+  "导入失败（HTTP": "Import failed (HTTP",
+  "删除失败（HTTP": "Delete failed (HTTP",
+  "已刷新：共": "Refreshed:",
+  "已导入「": "Imported “",
+  "」，可以直接在「皮肤」里选用。": "”. You can select it under “Skins”.",
+  "（已顶替同名旧版本）": "(replaced the older version with the same name)",
+  "（已成功：": "(succeeded:",
+  "（已跳过": "(skipped",
+  "个非皮肤文件）": "non-skin files)",
+  "款导入皮肤未参与": "imported skins not in the pool",
+  "没有读取失败的皮肤": "No skins failed to load",
+  "没有重复 id 的皮肤": "No duplicate skin ids",
+  "已删除「": "Deleted “",
+  "」的目录已经不存在，无需删除。": "”: the folder no longer exists; nothing to delete.",
+  "这些目录已经不存在，无需删除。": "Those folders are already gone; nothing to delete.",
+  "」到皮肤目录，但刷新列表失败：": "” to the skins folder, but refreshing the list failed:",
+  "打开皮肤目录失败": "Couldn’t open the skins folder",
+  "打不开，再试一次": "Couldn’t open it, try again",
+  "无法打开皮肤目录": "Couldn’t open the skins folder",
+  "（未命名）": "(unnamed)",
+  "分类": "Category",
+  "已选择": "Selected",
+  "已选": "Selected",
+  "个皮肤": "skins",
+  "跳过": "Skip",
+  "读取默认权限失败": "Couldn’t read the default permissions",
+  "恢复默认权限失败": "Couldn’t restore the default permissions",
+  "启用完全权限": "Enable full access",
+  "启用完全权限（": "Enable full access (",
+  "确认启用完全权限？": "Enable full access?",
+  "完全权限开关保存失败": "Couldn’t save the full-access setting.",
+  "与当前 DSH 不兼容": "Not compatible with this DSH",
+  "当前部署不支持": "Not supported in this deployment",
+  "未知原因": "Unknown reason",
+  "脚本报错": "Script error",
+  "开启随机": "Enable random",
+  "已自动关闭 · 插件保护": "Auto-disabled · plugin protection",
+  "清除自动关闭记录并重新启用": "Clear the auto-disable record and enable again",
+  "重排风暴：": "Layout storm:",
+  "秒内重排": "re-layouts in",
+  "秒内失败": "failures in",
+  "全程都填满了": "Filled all the way",
+  "已关闭": "Off",
+  "新会话默认完全权限 ·": "New sessions default to full access ·",
+  "推理等级": "Reasoning level",
+  "低": "Low",
+  "中": "Medium",
+  "高": "High",
+  "极高": "Very high",
+  "极限": "Max",
+  "最大": "Max",
+  "dsh-model-deck（DSH模型滑块皮肤）": "dsh-model-deck (DSH model slider skins)",
+  "DeepSeek 爱吃白米饭": "DeepSeek loves plain rice",
+  "Solar System Scope（CC BY 4.0）": "Solar System Scope (CC BY 4.0)",
+  "CC BY 4.0 许可 ↗": "CC BY 4.0 license ↗",
+  "当前启用 · 星球滑块": "Active · Planet Slider",
+  "从官方渠道安装": "Install from official channels",
+  "更多": "More",
+  "当前": "Current",
+  "确认": "Confirm",
+  "· 有": "·",
+  "，点滑块还能再换。": ", click the slider to switch again.",
+  "款": "skins",
+  "极简与星球": "Minimal & Planets",
+  "渐变光谱": "Spectrum & Glow",
+  "碎钻晶体": "Crystals & Glass",
+  "流动丝绸": "Flowing Silk",
+  "返回": "Back",
+  "搜索": "Search",
+  "个结果": "results",
+  "当前模式：随机": "Current mode: random",
+  "当前模式：手动": "Current mode: manual",
+  "启用后，DSH 新建的对话会默认使用「完全权限」：不再逐条确认，可直接执行敏感操作、修改文件或运行外部命令。": "New DSH sessions will use full access by default, so sensitive actions, file edits, and commands will run without confirmation.",
+  "免责说明：本开关只是修改 DSH 的默认权限设置（permission.defaultPreset），不会绕过 DSH 的权限系统。是否开启及由此产生的风险与后果由你自行承担；随时回来取消勾选即可恢复原来的默认权限。": "This setting only changes DSH’s default permission preset (permission.defaultPreset); it does not bypass DSH’s permission system. You assume all risks from enabling it. Turn it off at any time to restore the previous default permissions.",
+  "默认全部 24 款参与随机，新导入的皮肤自动加入。": "All 24 skins participate by default; newly imported skins join automatically.",
+  "已开启": "On",
+  "← 返回": "← Back",
+  "未分组": "Ungrouped",
+  "收起": "Collapse",
+  "关闭": "Close",
+  "保存失败，请重试": "Save failed, try again",
+  "重启会关闭当前桌面端并重新启动；正在运行的会话会中断。": "DSH will close and restart. Running sessions will be interrupted.",
+  "面板重排": "Panel reflow",
+  "观察器重排": "Observer reflow",
+  "搜索重排": "Search reflow",
+  "缩放重排": "Zoom reflow",
+  "提示词已复制": "Prompt copied",
+  "不可写": "Not writable",
+  "已关闭 · 已恢复 DSH 原生": "Off · restored native DSH",
+  "检测到与当前 DSH 不兼容，已自动关闭并恢复 DSH 原生界面（": "Incompatible with this DSH; automatically disabled and restored the native DSH interface (",
+  "）。升级插件或 DSH 后可以点上面的「重新尝试」。": "). Upgrade the plugin or DSH, then click “Try again” above.",
+  "」？分类里的皮肤会回到「未分类」，皮肤本身不会被删除。": "”? Skins in it return to “Uncategorized”; the skins themselves are not deleted.",
+  "目录「": "Folder “",
+  "」声明了已经存在的 id，已被忽略。": "” declared a duplicate id and was ignored.",
+  "重复 id": "Duplicate id",
+  "选中「": "Selected “",
+  "把「": "Move “",
+  "移动": "Move",
+  "删除「": "Delete “",
+  "删除目录「": "Delete folder “",
+  "。源文件未改动，修正后可以重新导入。": ". The source file was not changed; fix it and import again.",
+  "右键：重命名 / 删除分类": "Right-click: rename / delete category",
+  "选中的皮肤已经在这个分类里了。": "The selected skins are already in this category.",
+  "皮肤总开关是关的，先打开顶部开关再改随机池。": "The skin master switch is off; turn it on before changing the random pool.",
+  "随机池现在是「默认全部」，选中的皮肤本来就在池里。": "The random pool is currently “all”; the selected skins are already in it.",
+  "款皮肤": "skins",
+  "加入": "add to",
+  "移出": "remove from",
+  "随机池。": "random pool.",
+  "分类名不能为空，也不能和已有的重名。": "Category name can’t be empty or duplicate an existing one.",
+  "没有未分类的皮肤": "No uncategorized skins",
+  "启动随机": "Roll at launch",
+  "款在随机": "skins in random",
+  "皮肤选择": "Skin picker",
+  "未命名": "Unnamed",
+  "目录": "Folder"
+}
+const I18N_ATTR_EN = {
+  "请先开启重启功能": "Turn on “Restart DSH” first.",
+  "分类名称": "Category name",
+  "分类操作": "Category actions",
+  "参与随机": "Include in random",
+  "合并模型": "Merge models",
+  "清除搜索": "Clear search",
+  "跳转页码": "Jump to page",
+  "随机皮肤": "Random skin",
+  "当前模式：手动模式": "Current mode: manual",
+  "跳到第几页": "Jump to page",
+  "重新读取用户皮肤目录": "Reload user skins folder",
+  "启用随机换肤": "Enable random skin",
+  "搜索其他设置": "Search other settings",
+  "记忆窗口大小": "Remember window size",
+  "重启 DSH": "Restart DSH",
+  "新建一个导入皮肤的分类": "Create a category for imported skins",
+  "搜索导入的皮肤": "Search imported skins",
+  "重启后仍然开启": "Keep enabled after restart",
+  "隐藏新会话按钮": "Hide New Session button",
+  "Telegram 交流群": "Telegram group",
+  "把选中的皮肤加入随机皮肤池": "Add selected skins to the random pool",
+  "把选中的皮肤移出随机皮肤池": "Remove selected skins from the random pool",
+  "清除自动关闭记录并重新启用": "Clear the auto-disable record and enable again",
+  "点一下问号滑块，随机换一款": "Click the ? slider to roll a random skin",
+  "新会话默认完全权限": "New sessions default to full access",
+  "每次启动 DSH 随机换一款": "Roll a random skin on every DSH launch",
+  "生成一份皮肤模板，方便照着改": "Generate a skin template to customize",
+  "隐藏自动发现的模型组": "Hide auto-discovered model groups",
+  "把选中的皮肤移动到分类": "Move selected skins to a category",
+  "删除选中的皮肤（文件会从皮肤目录移除）": "Delete selected skins (files are removed from the skins folder)",
+  "搜索名称 / 描述 / id": "Search name / description / id",
+  "搜索设置：名称、说明、分组…": "Search settings: name, description, group…",
+  "启用插件界面（皮肤与模型列表合并）": "Enable plugin UI (skins + merged model list)",
+  "选择一个皮肤文件夹导入（也支持选包含多个皮肤的父文件夹）": "Pick a skin folder to import (a parent folder with multiple skins is supported)",
+  "在 GitHub 上打开 dsh-model-deck": "Open dsh-model-deck on GitHub",
+  "选择一个 .zip / .dshskin 皮肤包导入（一次一个）": "Pick a .zip / .dshskin skin pack to import (one at a time)",
+  "在文件管理器里打开皮肤目录（~/.dsh/dsh-model-deck/skins/）": "Open the skins folder in the file manager (~/.dsh/dsh-model-deck/skins/)"
+}
+
+/** 语言选项：缺失 / 非法值一律回 auto（默认跟随 DeepSeek Harness 语言）。 */
+function readLanguageChoice() {
+  try {
+    const raw = window.localStorage.getItem(LANGUAGE_KEY)
+    return raw === 'zh' || raw === 'en' || raw === 'auto' ? raw : 'auto'
+  } catch {
+    return 'auto'
+  }
+}
+
+/** DSH 的 client-locale 服务（rc.3 的 ctx.locale / LocaleRuntime）。 */
+function dshLocaleService() {
+  try {
+    const viaGet = service('locale')
+    if (viaGet !== null && viaGet !== undefined) return viaGet
+  } catch {}
+  try {
+    const ctx = services.ctx
+    if (ctx !== null && ctx !== undefined && ctx.locale !== undefined) return ctx.locale
+  } catch {}
+  return null
+}
+
+/** DSH 当前生效的 locale id；服务未就绪时尝试 DSH 写在 <html lang> 上的镜像。 */
+function dshActiveLocale() {
+  try {
+    const locale = dshLocaleService()
+    if (locale !== null) {
+      let snapshot = null
+      if (typeof locale.getLocale === 'function') snapshot = locale.getLocale()
+      else if (typeof locale.getSnapshot === 'function') snapshot = locale.getSnapshot()
+      const active = snapshot !== null && typeof snapshot.active === 'string' ? snapshot.active.trim() : ''
+      if (active !== '') return active
+    }
+  } catch {}
+  try {
+    // 只在真 DSH 页面用 <html lang> 兜底；bench / 其它普通页面没有 __DSH_BOOT__，
+    // 不能把测试页写死的 lang="zh-CN" 当成 DSH 语言。
+    if (typeof document !== 'undefined' && window.__DSH_BOOT__ !== undefined) {
+      const lang = document.documentElement && document.documentElement.lang
+      if (typeof lang === 'string' && lang.trim() !== '') return lang.trim()
+    }
+  } catch {}
+  return ''
+}
+
+/** DSH 语言 → 插件语言：zh* → 中文；其它一律 English（含 en / ja / fr / de…）。 */
+function pluginLanguageForDshLocale(active) {
+  return String(active || '').trim().toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en'
+}
+
+/** 无 DSH locale 服务时的兼容回退（bench / 旧宿主）：按浏览器主语言。 */
+function detectBrowserFallbackLanguage() {
+  try {
+    const list = Array.isArray(navigator.languages) && navigator.languages.length > 0
+      ? navigator.languages
+      : [navigator.language || '']
+    const primary = String(list[0] || '').toLowerCase()
+    return primary.indexOf('zh') === 0 ? 'zh' : 'en'
+  } catch {
+    return 'en'
+  }
+}
+
+function followDshLanguage() {
+  const active = dshActiveLocale()
+  return active !== '' ? pluginLanguageForDshLocale(active) : detectBrowserFallbackLanguage()
+}
+
+function activeUiLanguage() {
+  const choice = readLanguageChoice()
+  return choice === 'auto' ? followDshLanguage() : choice
+}
+function isEnglishUi() { return activeUiLanguage() === 'en' }
+function tr(zh, en) { return isEnglishUi() ? en : zh }
+function writeLanguageChoice(choice) {
+  if (choice !== 'auto' && choice !== 'zh' && choice !== 'en') return false
+  try {
+    window.localStorage.setItem(LANGUAGE_KEY, choice)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** 用户导入的皮肤名 / 分类名是用户内容：即使恰好命中内置词典也不翻。
+ *  两种名字分开判断：用户有款皮肤叫「极光」不代表内置分类「极光」也要保留。 */
+function isUserSkinName(raw) {
+  const text = typeof raw === 'string' ? raw.trim() : ''
+  if (text === '') return false
+  return typeof userSkins !== 'undefined' && Array.isArray(userSkins.items)
+    && userSkins.items.some((item) => item !== null && typeof item === 'object' && item.name === text)
+}
+function isUserCategoryName(raw) {
+  const text = typeof raw === 'string' ? raw.trim() : ''
+  if (text === '') return false
+  return typeof userCats !== 'undefined' && Array.isArray(userCats)
+    && userCats.some((cat) => cat !== null && cat.name === text)
+}
+function translateUiSkinName(raw) { return isUserSkinName(raw) ? raw : translateText(raw) }
+function translateUiCategoryName(raw) { return isUserCategoryName(raw) ? raw : translateText(raw) }
+const REPLACED_MARK = '（已顶替同名旧版本）'
+function translateNameWithReplaced(raw) {
+  const text = typeof raw === 'string' ? raw : String(raw)
+  return text.endsWith(REPLACED_MARK)
+    ? text.slice(0, -REPLACED_MARK.length) + ' (replaced an older version with the same name)'
+    : text
+}
+function translateImportedNames(raw) {
+  return String(raw).split('」「').map(translateNameWithReplaced).join('”, “')
+}
+/** 失败项形如 `folder：host error`，逐项拆开翻译 reason（folder 是用户目录名，保留）。 */
+function translateFailureList(raw) {
+  return String(raw).split('；').map((part) => {
+    const at = part.indexOf('：')
+    if (at <= 0) return translateText(part)
+    const folder = part.slice(0, at) === '（未命名）' ? '(unnamed)' : part.slice(0, at)
+    return folder + ': ' + translateText(part.slice(at + 1))
+  }).join('; ')
+}
+
+/** 动态文案模式：在查完静态词典后再试（顺序即优先级）。 */
+const I18N_PATTERNS = [
+  [/^（已跳过 (\d+) 个非皮肤文件）$/, (m) => ' (' + m[1] + ' non-skin file' + (m[1] === '1' ? '' : 's') + ' skipped)'],
+  [/^· 有 (\d+) 款导入皮肤未参与$/, (m) => '· ' + m[1] + ' imported skin' + (m[1] === '1' ? '' : 's') + ' not in the pool'],
+  [/^未分组 (\d+)$/, (m) => 'Ungrouped ' + m[1]],
+  [/^重排风暴：(\d+) 秒内重排 (\d+) 次$/, (m) => 'Layout storm: ' + m[2] + ' re-layouts in ' + m[1] + 's'],
+  [/^当前启用 · (.+)$/, (m) => 'Active · ' + translateUiSkinName(m[1])],
+  [/^推理等级 · (.+)$/, (m) => 'Reasoning level · ' + translateText(m[1])],
+  [/^换上了 · (.+)$/, (m) => 'Switched · ' + translateUiSkinName(m[1])],
+  [/^共 (\d+) 款 · 当前 (.+)$/, (m) => m[1] + ' skins · current ' + translateUiSkinName(m[2])],
+  [/^(\d+) 个结果$/, (m) => m[1] + (m[1] === '1' ? ' result' : ' results')],
+  [/^启用完全权限（(\d+)）$/, (m) => 'Enable full access (' + m[1] + ')'],
+  [/^当前模式：(.+)。(.+)$/, (m) => 'Current mode: ' + translateText(m[1]) + '. ' + translateText(m[2])],
+  [/^选「(.+)」后随机关闭，皮肤不会再自动切换。$/, (m) => 'Selecting “' + translateText(m[1]) + '” turns off random switching.'],
+  [/^点一下，从 (\d+) 款里随机换一款(.*)$/, (m) => 'Click to roll at random from ' + m[1] + ' skins' + translateText(m[2])],
+  [/^(\d+) 款在随机$/, (m) => m[1] + (m[1] === '1' ? ' skin' : ' skins') + ' in the pool'],
+  [/^已把 (\d+) 款皮肤(加入|移出)随机池。$/, (m) => 'Moved ' + m[1] + ' skins ' + (m[2] === '加入' ? 'into' : 'out of') + ' the random pool.'],
+  [/^删除选中的 (\d+) 款皮肤？删除后文件会从皮肤目录移除。$/, (m) => 'Delete ' + m[1] + ' selected skins? The files will be removed from the skins folder.'],
+  [/^已删除 (\d+) 款皮肤。$/, (m) => 'Deleted ' + m[1] + ' skins.'],
+  [/^删除了 (\d+) 款皮肤。$/, (m) => 'Deleted ' + m[1] + ' skins.'],
+  [/^(\d+) 个 (.*)$/, (m) => m[1] + ' ' + translateText(m[2])],
+  [/^(\d+) 款 · 当前 (.+)$/, (m) => m[1] + (m[1] === '1' ? ' skin' : ' skins') + ' · current ' + translateUiSkinName(m[2])],
+  [/^第 (\d+) 页$/, (m) => 'Page ' + m[1]],
+  [/^跳至第几页，共 (\d+) 页$/, (m) => 'Go to page, total ' + m[1] + ' pages'],
+  [/^选中「(.+)」$/, (m) => 'Select “' + m[1] + '”'],
+  [/^把「(.+)」移动到分类$/, (m) => 'Move “' + m[1] + '” to category'],
+  [/^删除「(.+)」$/, (m) => 'Delete “' + m[1] + '”'],
+  [/^删除目录「(.+)」$/, (m) => 'Delete folder “' + m[1] + '”'],
+  [/^(.+)。源文件未改动，修正后可以重新导入。$/, (m) => translateText(m[1]) + '. The source file was not changed; fix it and import again.'],
+  [/^已选 (\d+) 款$/, (m) => m[1] + ' selected'],
+  [/^已刷新：共 (\d+) 款用户皮肤。$/, (m) => 'Refreshed: ' + m[1] + ' user skins.'],
+  [/^刷新失败：(.+)$/, (m) => 'Refresh failed: ' + translateText(m[1])],
+  [/^已导入「(.+)」到皮肤目录，但刷新列表失败：(.+?)。请点「刷新」重试。(.*)$/, (m) => 'Imported “' + translateImportedNames(m[1]) + '” to the skins folder, but refreshing failed: ' + translateText(m[2]) + '. Click “Refresh” to try again.' + translateText(m[3])],
+  [/^已导入「(.+)」，可以直接在「皮肤」里选用。(.*)$/, (m) => 'Imported “' + translateImportedNames(m[1]) + '”. You can select it under “Skins”.' + translateText(m[2])],
+  [/^部分导入失败：([\s\S]+?)(?:（已成功：([\s\S]+?)）)?(?:（已跳过 (\d+) 个非皮肤文件）)?$/, (m) => {
+    let out = 'Some imports failed: ' + translateFailureList(m[1])
+    if (m[2] !== undefined) out += ' (succeeded: ' + m[2].split('、').map(translateNameWithReplaced).join(', ') + ')'
+    if (m[3] !== undefined) out += ' (' + m[3] + ' non-skin file' + (m[3] === '1' ? '' : 's') + ' skipped)'
+    return out
+  }],
+  [/^没有导入任何皮肤。(.*)$/, (m) => 'No skins were imported.' + translateText(m[1] || '')],
+  [/^已删除分类「(.+)」。$/, (m) => 'Deleted category “' + m[1] + '”.'],
+  [/^已把 (\d+) 款皮肤移动到「(.+)」。$/, (m) => 'Moved ' + m[1] + ' skins to “' + translateUiCategoryName(m[2]) + '”.'],
+  [/^已新建分类「(.+)」。$/, (m) => 'Created category “' + m[1] + '”.'],
+  [/^部分删除失败：([\s\S]+?)(?:。刷新列表失败：(.+?)。请点「刷新」重试。)?$/, (m) => {
+    let out = 'Some deletions failed: ' + translateFailureList(m[1])
+    if (m[2] !== undefined) out += '. Refreshing failed: ' + translateText(m[2]) + '. Click “Refresh” to try again.'
+    return out
+  }],
+  [/^已删除 (\d+) 款皮肤，但刷新列表失败：(.+?)。请点「刷新」重试。$/, (m) => 'Deleted ' + m[1] + ' skins, but refreshing failed: ' + translateText(m[2]) + '. Click “Refresh” to try again.'],
+  [/^已删除 (\d+) 款皮肤；另有 (\d+) 个目录已不存在。$/, (m) => 'Deleted ' + m[1] + ' skins; ' + m[2] + (m[2] === '1' ? ' folder was' : ' folders were') + ' already gone.'],
+  [/^已删除，但刷新列表失败：(.+?)。请点「刷新」重试。$/, (m) => 'Deleted, but refreshing failed: ' + translateText(m[1]) + '. Click “Refresh” to try again.'],
+  [/^删除后刷新失败：(.+)$/, (m) => 'Refresh after delete failed: ' + translateText(m[1])],
+  [/^删除失败：(.+)$/, (m) => 'Delete failed: ' + translateText(m[1])],
+  [/^导入失败：(.+)$/, (m) => 'Import failed: ' + translateText(m[1])],
+  [/^分类最多 (\d+) 个，先删掉一个再新建。$/, (m) => 'At most ' + m[1] + ' categories; delete one before adding another.'],
+  [/^检测到与当前 DSH 不兼容，已自动关闭并恢复 DSH 原生界面（(.+)）。升级插件或 DSH 后可以点上面的「重新尝试」。$/, (m) => 'Incompatible with this DSH; automatically disabled and restored the native DSH interface (' + translateText(m[1]) + '). Upgrade the plugin or DSH, then click “Try again” above.'],
+  [/^已删除「(.+)」。$/, (m) => 'Deleted “' + m[1] + '”.'],
+  [/^「(.+)」的目录已经不存在，无需删除。$/, (m) => 'The “' + m[1] + '” folder no longer exists; nothing to delete.'],
+  [/^(.+) 在 (\d+) 秒内失败 (\d+) 次$/, (m) => translateText(m[1]) + ' failed ' + m[3] + ' times in ' + m[2] + 's'],
+  [/^(.+) 在 (\d+) 秒内重排 (\d+) 次$/, (m) => translateText(m[1]) + ' re-laid out ' + m[3] + ' times in ' + m[2] + 's'],
+  [/^(\d+) 款导入皮肤未参与$/, (m) => m[1] + ' imported skins not in the pool'],
+  [/^新会话默认完全权限 · (.+)$/, (m) => 'New sessions default to full access · ' + translateText(m[1])],
+  [/^滑轨预览 · (.+)$/, (m) => 'Slider preview · ' + translateUiSkinName(m[1])],
+  [/^皮肤 (.+)，打开皮肤选择$/, (m) => 'Skin: ' + translateUiSkinName(m[1]) + ', open skin picker'],
+  [/^默认全部 (\d+) 款参与随机，新导入的皮肤自动加入。$/, (m) => 'All ' + m[1] + ' skins participate by default; newly imported skins join automatically.'],
+  [/^共 (\d+) 页 · (\d+) 款$/, (m) => m[1] + ' pages · ' + m[2] + ' skins'],
+  [/^全部 (\d+) 款$/, (m) => 'All ' + m[1] + (m[1] === '1' ? ' skin' : ' skins')],
+  [/^共 (\d+) 款$/, (m) => m[1] + (m[1] === '1' ? ' skin' : ' skins')],
+  [/^(\d+) 项 · (\d+) 项已开启$/, (m) => m[1] + ' items · ' + m[2] + ' on'],
+  [/^共 (\d+) 项设置$/, (m) => m[1] + ' settings'],
+  [/^匹配 (\d+) 项$/, (m) => m[1] + (m[1] === '1' ? ' match' : ' matches')],
+  [/^(\d+) 款$/, (m) => m[1] + (m[1] === '1' ? ' skin' : ' skins')],
+  [/^第 (\d+) 页 \/ 共 (\d+) 页$/, (m) => 'Page ' + m[1] + ' / ' + m[2]],
+  [/^共 (\d+) 页$/, (m) => m[1] + ' pages'],
+  [/^(\d+) 秒内重排 (\d+) 次$/, (m) => m[1] + ' re-layouts in ' + m[2] + 's'],
+  [/^还剩 (\d+) 个$/, (m) => ' ' + m[1] + ' left'],
+]
+
+// ---- 宿主侧中文错误 / 不可用原因（index.js / restart-macos.js） ----------------
+// 客户端会把宿主返回的 error / reason 直接拼进状态行或弹窗；英文模式下同样要译。
+// 以后宿主新增中文错误文案（尤其弹窗里用到的）时，在 HOST_MSG_EN 或 HOST_MSG_PATTERNS
+// 里补一条英文，并把它加进 v116-i18n-dialog-audit-check 的样本；避免英文界面夹杂中文。
+const HOST_MSG_EN = {
+  '缺少皮肤样式（skin.css）': 'Missing skin styles (skin.css)',
+  'skin.css 太大（上限 200KB）': 'skin.css is too large (200 KB limit)',
+  'skin.css 不允许使用反斜杠转义': 'skin.css cannot use backslash escapes',
+  'skin.css 不允许 @import': 'skin.css cannot use @import',
+  'skin.css 不允许 expression()': 'skin.css cannot use expression()',
+  'skin.css 不允许 javascript:': 'skin.css cannot use javascript:',
+  'skin.css 不允许引用网络资源': 'skin.css cannot reference network resources',
+  'skin.css 不允许改写全局元素（html / body / :root / *）': 'skin.css cannot restyle global elements (html / body / :root / *)',
+  'skin.json 不是合法的 JSON': 'skin.json is not valid JSON',
+  'skin.json 必须是对象': 'skin.json must be a JSON object',
+  'id 只能用小写字母、数字和短横线': 'Skin ids can contain only lowercase letters, digits, and hyphens',
+  'skin.json 缺少 name': 'skin.json is missing a name',
+  'style 必须是皮肤文件夹内的 .css 文件名': 'style must name a .css file inside the skin folder',
+  '文件夹名只能用小写字母、数字和短横线': 'Folder names can contain only lowercase letters, digits, and hyphens',
+  '没有收到皮肤文件': 'No skin files received',
+  '皮肤总体积太大（上限 1MB）': 'Skin files are too large in total (1 MB limit)',
+  '皮肤文件夹根目录缺少 skin.json': 'The skin folder is missing skin.json at its root',
+  '皮肤包不是有效的 zip 文件': 'The skin pack is not a valid ZIP file',
+  '皮肤包文件数量不合法': 'The skin pack contains an invalid number of files',
+  '皮肤包目录结构损坏': 'The skin pack’s central directory is corrupted',
+  '皮肤包文件头损坏': 'The skin pack has a corrupted file header',
+  '皮肤包使用了不支持的压缩方式': 'The skin pack uses an unsupported compression method',
+  '皮肤包是空的': 'The skin pack is empty',
+  '皮肤包解压后太大（上限 1MB）': 'The skin pack is too large after extraction (1 MB limit)',
+  '皮肤包里缺少 skin.json': 'The skin pack is missing skin.json',
+  '皮肤包里没有可导入的皮肤': 'The skin pack contains no importable skins',
+  '无法从皮肤包得到合法文件夹名，请把 skin.json 的 id 写成小写字母/数字/短横线': 'Cannot derive a valid folder name from the skin pack. Use lowercase letters, digits, and hyphens for the id in skin.json.',
+  '皮肤 id 不合法': 'Invalid skin id',
+  '当前不是 Windows / macOS 桌面端': 'Automatic restart is only available in the Windows and macOS desktop apps.',
+  '当前不是 macOS 桌面端': 'Automatic restart is only available in the macOS desktop app.',
+  '没有找到 DSH 主进程（请从桌面端启动）': 'Couldn’t find the main DSH process. Start DSH from the desktop app.',
+  '当前不是 DSH 桌面端（无法自动重启）': 'Automatic restart is only available in the DSH desktop app.',
+  '当前不是 DSH 桌面端主进程（无法自动重启）': 'Automatic restart is only available from the main DSH desktop process.',
+  '缺少系统命令 /usr/bin/open 或 /bin/sh': 'Missing system command: /usr/bin/open or /bin/sh',
+  '当前环境不能自动重启 DSH': 'DSH can’t restart automatically in this environment.',
+  '请求体太大': 'Request body is too large',
+  '请求体不是合法的 JSON': 'Request body is not valid JSON',
+  '皮肤包太大（上限 2MB）': 'The skin pack is too large (2 MB limit)',
+  '没有收到皮肤包': 'No skin pack received',
+}
+const HOST_MSG_PATTERNS = [
+  [/^不是普通文件：(.+)$/, (m) => 'Not a regular file: ' + m[1]],
+  [/^文件太大：(.+)（上限 (\d+)KB）$/, (m) => 'File is too large: ' + m[1] + ' (' + m[2] + ' KB limit)'],
+  [/^文件太大：(.+)$/, (m) => 'File is too large: ' + m[1]],
+  [/^用户皮肤超过 (\d+) 款，已忽略$/, (m) => 'Too many user skins (limit ' + m[1] + '); ignored'],
+  [/^文件路径不安全：(.+)$/, (m) => 'Unsafe file path: ' + m[1]],
+  [/^文件名不能是系统设备名：(.+)$/, (m) => 'File name can’t be a reserved system device name: ' + m[1]],
+  [/^只允许导入 \.css 和 \.json 文件：(.+)$/, (m) => 'Only .css and .json files are allowed: ' + m[1]],
+  [/^文件太多（上限 (\d+) 个）$/, (m) => 'Too many files (limit ' + m[1] + ')'],
+  [/^缺少样式文件 (.+)$/, (m) => 'Missing style file: ' + m[1]],
+  [/^用户皮肤已达 (\d+) 款上限，请先删除一款再导入$/, (m) => 'User skin limit reached (' + m[1] + '). Delete a skin before importing.'],
+  [/^已存在仅大小写不同的目录 (.+)，请先改名再导入$/, (m) => 'A folder already exists with a name that differs only in case (' + m[1] + '). Rename it before importing.'],
+  [/^没有找到重启脚本 (.+)$/, (m) => 'Restart script not found: ' + m[1]],
+  [/^找不到重启脚本：(.+)$/, (m) => 'Restart script not found: ' + m[1]],
+  [/^WMI 重启调用失败：([\s\S]+)$/, (m) => 'WMI restart failed: ' + m[1]],
+  [/^没有找到 DSH 应用（(.+)）$/, (m) => 'Couldn’t find the DSH app (' + m[1] + ').'],
+  [/^目标不是皮肤目录（读不到目录）：(.+)$/, (m) => 'Not a skin folder (cannot read the folder): ' + m[1]],
+  [/^目标不是皮肤目录（不是文件夹）：(.+)$/, (m) => 'Not a skin folder (not a directory): ' + m[1]],
+  [/^目标不是皮肤目录（缺少 skin\.json）：(.+)$/, (m) => 'Not a skin folder (missing skin.json): ' + m[1]],
+  [/^目标不是皮肤目录（读不到 skin\.json）：(.+)$/, (m) => 'Not a skin folder (cannot read skin.json): ' + m[1]],
+  [/^目标不是皮肤目录（skin\.json 不是普通文件）：(.+)$/, (m) => 'Not a skin folder (skin.json is not a regular file): ' + m[1]],
+  [/^皮肤包里的皮肤都导入失败：(.+)$/, (m) => 'No skins could be imported from the pack: ' + m[1].split('；').map((part) => {
+    const at = part.indexOf('（')
+    if (at > 0 && part.endsWith('）')) return part.slice(0, at) + ' (' + translateHostMessage(part.slice(at + 1, -1)) + ')'
+    return translateHostMessage(part)
+  }).join('; ')],
+]
+/** 译宿主错误；不是已知宿主文案就原样返回（不要吞掉未知信息）。 */
+function translateHostMessage(raw) {
+  if (typeof raw !== 'string' || raw === '') return raw
+  const core = raw.trim()
+  if (!/[\u4e00-\u9fff]/.test(core)) return raw
+  if (Object.prototype.hasOwnProperty.call(HOST_MSG_EN, core)) return HOST_MSG_EN[core]
+  for (const entry of HOST_MSG_PATTERNS) {
+    const match = core.match(entry[0])
+    if (match !== null) return entry[1](match)
+  }
+  return raw
+}
+
+/** 翻译一段完整文本（保留首尾空白）；命中不了则原样返回。 */
+function translateText(raw) {
+  if (typeof raw !== 'string' || raw === '') return raw
+  const parts = /^(\s*)([\s\S]*?)(\s*)$/.exec(raw)
+  if (parts === null) return raw
+  const core = parts[2]
+  if (core === '') return raw
+  let out
+  if (Object.prototype.hasOwnProperty.call(I18N_EN, core)) out = I18N_EN[core]
+  if (out === undefined && Object.prototype.hasOwnProperty.call(I18N_ATTR_EN, core)) out = I18N_ATTR_EN[core]
+  if (out === undefined) {
+    for (const entry of I18N_PATTERNS) {
+      const match = core.match(entry[0])
+      if (match !== null) {
+        out = typeof entry[1] === 'function' ? entry[1](match) : core.replace(entry[0], entry[1])
+        break
+      }
+    }
+  }
+  if (out === undefined) {
+    const hostMsg = translateHostMessage(core)
+    if (hostMsg !== core) out = hostMsg
+  }
+  return out === undefined ? raw : parts[1] + out + parts[3]
+}
+
+// ---- 根模型菜单里的宿主行标签（模型 / 推理等级 / 智能体团队协作）------------
+// 这三行是宿主 React 渲染的文字，插件自己插的皮肤行 / 团队开关行之外，它们仍
+// 跟着 DSH 自己的语言。用户切英文时希望这张菜单的文字也一起变，所以只给这三类
+// 标签做定向本地化（不动模型名 / 档位值 / 其他宿主文案）。
+// 英文用 DSH 自己的字典：menu.model=Model、menu.effort=Effort、agent-team.command.title=Agent teamwork。
+const HOST_ROOT_LABEL_MAP = {
+  // Model / 模型（DSH 自带 8 种语言）
+  '模型': { zh: '模型', en: 'Model' },
+  'Model': { zh: '模型', en: 'Model' },
+  'モデル': { zh: '模型', en: 'Model' },
+  'modelo': { zh: '模型', en: 'Model' },
+  'Modelo': { zh: '模型', en: 'Model' },
+  'Modèle': { zh: '模型', en: 'Model' },
+  'Modell': { zh: '模型', en: 'Model' },
+  'Модель': { zh: '模型', en: 'Model' },
+  // Effort / 推理等级（DSH 自己 en 用 Effort）
+  '推理等级': { zh: '推理等级', en: 'Effort' },
+  'Effort': { zh: '推理等级', en: 'Effort' },
+  '強度': { zh: '推理等级', en: 'Effort' },
+  'Esfuerzo': { zh: '推理等级', en: 'Effort' },
+  'Aufwand': { zh: '推理等级', en: 'Effort' },
+  'Усилие': { zh: '推理等级', en: 'Effort' },
+  'Esforço': { zh: '推理等级', en: 'Effort' },
+  // Agent teamwork / 智能体团队协作（DSH 自带 8 种语言）
+  '智能体团队协作': { zh: '智能体团队协作', en: 'Agent teamwork' },
+  'Agent teamwork': { zh: '智能体团队协作', en: 'Agent teamwork' },
+  'エージェント連携': { zh: '智能体团队协作', en: 'Agent teamwork' },
+  'Colaboración entre agentes': { zh: '智能体团队协作', en: 'Agent teamwork' },
+  'Collaboration entre agents': { zh: '智能体团队协作', en: 'Agent teamwork' },
+  'Agentenzusammenarbeit': { zh: '智能体团队协作', en: 'Agent teamwork' },
+  'Совместная работа агентов': { zh: '智能体团队协作', en: 'Agent teamwork' },
+  'Colaboração entre agentes': { zh: '智能体团队协作', en: 'Agent teamwork' },
+  // 「启用/开启…」与 DSH 的 mode.label 变体（bench 旧文案「启用…」保留原中文）
+  '启用智能体团队协作': { zh: '启用智能体团队协作', en: 'Enable agent teamwork' },
+  '开启智能体团队协作': { zh: '开启智能体团队协作', en: 'Enable agent teamwork' },
+  'Enable agent teamwork': { zh: '开启智能体团队协作', en: 'Enable agent teamwork' },
+  'エージェント連携を有効にする': { zh: '开启智能体团队协作', en: 'Enable agent teamwork' },
+  'Activar colaboración entre agentes': { zh: '开启智能体团队协作', en: 'Enable agent teamwork' },
+  'Activer la collaboration entre agents': { zh: '开启智能体团队协作', en: 'Enable agent teamwork' },
+  'Agentenzusammenarbeit aktivieren': { zh: '开启智能体团队协作', en: 'Enable agent teamwork' },
+  'Включить совместную работу агентов': { zh: '开启智能体团队协作', en: 'Enable agent teamwork' },
+  'Ativar colaboração entre agentes': { zh: '开启智能体团队协作', en: 'Enable agent teamwork' },
+}
+const hostRootLabelRecords = new WeakMap()
+
+/** 把已标记的宿主行标签切到当前插件语言；双向都支持（zh ↔ en）。 */
+function localizeHostRootLabel(node, english) {
+  const raw = node.nodeValue || ''
+  const mapped = HOST_ROOT_LABEL_MAP[raw.trim()]
+  let record = hostRootLabelRecords.get(node)
+  if (record === undefined) {
+    if (mapped === undefined) return false
+    record = mapped
+    hostRootLabelRecords.set(node, record)
+  } else if (mapped !== undefined && raw !== record.zh && raw !== record.en) {
+    // 宿主自己换了语言（React 写入了新的标签文字）：采用新映射。
+    record = mapped
+    hostRootLabelRecords.set(node, record)
+  } else if (mapped === undefined && raw !== record.zh && raw !== record.en) {
+    // 同一个 text node 被宿主复用来显示别的文字（非已知标签）：尊重宿主，别把旧
+    // 标签的译文盖回去。下一次 scan 会重新标记真正需要本地化的节点。
+    hostRootLabelRecords.delete(node)
+    return false
+  }
+  const target = english ? record.en : record.zh
+  const parts = /^(\s*)([\s\S]*?)(\s*)$/.exec(raw)
+  const want = parts === null ? target : parts[1] + target + parts[3]
+  if (raw !== want) node.nodeValue = want
+  return true
+}
+
+/** 给宿主行标签的父元素打标记；标签切换语言时由 translateTree / observer 处理。 */
+function markRootLabelNode(node) {
+  if (node === null || node === undefined || node.nodeType !== 3) return
+  const parent = node.parentElement
+  if (parent === null) return
+  if (!parent.hasAttribute('data-dmk-root-label')) parent.setAttribute('data-dmk-root-label', '1')
+  localizeHostRootLabel(node, isEnglishUi())
+}
+
+function markRootRowLabel(row) {
+  if (row === null || row === undefined) return
+  if (typeof row.matches === 'function'
+    && !row.matches('button, [role="menuitem"], [data-model-menu-pane], [data-dmk-team-row]')) return
+  const texts = textNodesInside(row)
+  if (texts.length === 0) return
+  markRootLabelNode(texts[0])
+}
+
+/** 克隆宿主行（皮肤行 / 团队开关行）时摘掉标签标记，避免把宿主行的标记带进克隆体。 */
+function clearRootLabelMarks(root) {
+  if (root === null || root === undefined || typeof root.querySelectorAll !== 'function') return
+  if (root.hasAttribute('data-dmk-root-label')) root.removeAttribute('data-dmk-root-label')
+  for (const marked of Array.from(root.querySelectorAll('[data-dmk-root-label]'))) marked.removeAttribute('data-dmk-root-label')
+}
+
+/** 插件关闭 / 卸载时把宿主行标签还给宿主当前语言，并摘掉标记。 */
+function restoreRootRowLabels(surface) {
+  if (surface === null || surface === undefined || typeof surface.querySelectorAll !== 'function') return
+  const hostLanguage = followDshLanguage()
+  for (const marker of Array.from(surface.querySelectorAll('[data-dmk-root-label]'))) {
+    const walker = document.createTreeWalker(marker, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+      const raw = node.nodeValue || ''
+      const mapped = HOST_ROOT_LABEL_MAP[raw.trim()]
+      if (mapped !== undefined) {
+        const target = hostLanguage === 'zh' ? mapped.zh : mapped.en
+        if (raw !== target) node.nodeValue = target
+      }
+    }
+    marker.removeAttribute('data-dmk-root-label')
+  }
+}
+
+/** 节点是否属于本插件（只翻插件 DOM，不碰宿主模型列表 / 团队行）。 */
+function i18nOwned(element) {
+  if (element === null || element === undefined || element.nodeType !== 1) return false
+  // 用户自己导入的皮肤：名称 / 描述是用户内容，不翻译（tag「使用中」等插件文字仍翻）。
+  // tag 挂在 .dmk-skin-row__name 里面，必须先放行它，否则会被下面的整容器排除吃掉。
+  if (typeof element.closest === 'function' && element.closest('.dmk-skin-row__tag') !== null) return true
+  if (typeof element.closest === 'function'
+    && element.closest('[data-skin^="user-"] .dmk-skin-row__name, [data-skin^="user-"] .dmk-skin-row__desc, [data-dmk-user-skin] .dmk-sm-name, [data-dmk-user-skin] .dmk-sm-desc') !== null) return false
+  for (let node = element; node !== null && node !== document.body && node !== document.documentElement; node = node.parentElement) {
+    if (node.hasAttribute('data-dmk-i18n-skip')) return false
+    if (node.hasAttribute('data-dmk-team-row')) return false
+    if (node.hasAttribute('data-dmk-skin-row') || node.hasAttribute('data-dmk-restart-wrap') || node.hasAttribute('data-dmk-i18n')) return true
+    const cls = node.getAttribute('class') || ''
+    if (/(^|\s)dmk-/.test(cls)) return true
+  }
+  return false
+}
+
+const i18nTextRecords = new WeakMap()
+const i18nAttrRecords = new WeakMap()
+
+function translateOneTextNode(node, english) {
+  const current = node.nodeValue || ''
+  if (current.trim() === '') return
+  const record = i18nTextRecords.get(node)
+  let source
+  if (record !== undefined && current === record.en) source = record.zh
+  else if (record !== undefined && current === record.zh) source = record.zh
+  else source = current
+  const en = record !== undefined && record.zh === source ? record.en : translateText(source)
+  i18nTextRecords.set(node, { zh: source, en })
+  const want = english ? en : source
+  if (current !== want) node.nodeValue = want
+}
+
+function translateOneAttr(element, attr, english) {
+  const current = element.getAttribute(attr)
+  if (current === null || current === '') return
+  let map = i18nAttrRecords.get(element)
+  if (map === undefined) { map = new Map(); i18nAttrRecords.set(element, map) }
+  const record = map.get(attr)
+  let source
+  if (record !== undefined && current === record.en) source = record.zh
+  else if (record !== undefined && current === record.zh) source = record.zh
+  else source = current
+  const en = record !== undefined && record.zh === source ? record.en : translateText(source)
+  map.set(attr, { zh: source, en })
+  const want = english ? en : source
+  if (current !== want) element.setAttribute(attr, want)
+}
+
+/** 翻译 root 内所有插件节点；english=false 时逐字还原中文源码。 */
+function translateTree(root, english) {
+  if (root === null || root === undefined) return
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+    const parent = node.parentElement
+    if (parent !== null && typeof parent.closest === 'function' && parent.closest('[data-dmk-root-label]') !== null) {
+      if (localizeHostRootLabel(node, english)) continue
+    }
+    if (parent !== null && i18nOwned(parent)) translateOneTextNode(node, english)
+  }
+  if (root.nodeType === 1) {
+    for (const attr of ['placeholder', 'title', 'aria-label']) {
+      if (root.hasAttribute(attr) && i18nOwned(root)) translateOneAttr(root, attr, english)
+    }
+  }
+  if (typeof root.querySelectorAll !== 'function') return
+  for (const element of root.querySelectorAll('[placeholder], [title], [aria-label]')) {
+    if (!i18nOwned(element)) continue
+    for (const attr of ['placeholder', 'title', 'aria-label']) {
+      if (element.hasAttribute(attr)) translateOneAttr(element, attr, english)
+    }
+  }
+}
+
+// ---- 语言行 / 弹出菜单（直接 tr，不经过 DOM 翻译） --------------------------
+let languageMenu = null
+let languageMenuAnchor = null
+let languageMenuHandlers = null
+
+function languageChoiceLabel(choice) {
+  if (choice === 'zh') return '中文'
+  if (choice === 'en') return 'English'
+  return tr('跟随DSH', 'Follow DSH')
+}
+/** 「跟随 DeepSeek Harness」这一项的实际含义：按 DSH 当前语言算（zh → 中文，其余 → English），
+ *  不能拿插件当前的显式选择去算 —— 否则 DSH 中文、插件手动 English 时，这一项会
+ *  错误地显示 English（以为跟随也会得到 English）。 */
+function languageEffectiveLabel() { return followDshLanguage() === 'zh' ? '中文' : 'English' }
+
+function refreshLanguageRow() {
+  const english = isEnglishUi()
+  for (const row of document.querySelectorAll('.dmk-f-row--lang')) {
+    const name = row.querySelector('[data-flang-name]')
+    const desc = row.querySelector('[data-flang-desc]')
+    const label = row.querySelector('[data-flang-label]')
+    const button = row.querySelector('.dmk-lang-value')
+    if (name !== null) name.textContent = english ? 'Language' : '语言 Language'
+    if (desc !== null) desc.textContent = english ? LANGUAGE_DESC_EN : LANGUAGE_DESC_ZH
+    if (label !== null) label.textContent = languageChoiceLabel(readLanguageChoice())
+    if (button !== null) {
+      button.setAttribute('aria-label', (english ? 'Language: ' : '语言：') + languageChoiceLabel(readLanguageChoice()))
+      button.setAttribute('title', english ? 'Change interface language' : '切换界面语言')
+    }
+  }
+}
+
+function closeLanguageMenu(restoreFocus) {
+  const menu = languageMenu
+  const anchor = languageMenuAnchor
+  const handlers = languageMenuHandlers
+  languageMenu = null
+  languageMenuAnchor = null
+  languageMenuHandlers = null
+  if (anchor !== null && anchor.isConnected) {
+    anchor.setAttribute('aria-expanded', 'false')
+    if (restoreFocus === true && typeof anchor.focus === 'function') {
+      try { anchor.focus({ preventScroll: true }) } catch { anchor.focus() }
+    }
+  }
+  if (handlers !== null) {
+    document.removeEventListener('pointerdown', handlers.onDocPointerDown, true)
+    document.removeEventListener('keydown', handlers.onDocKeyDown, true)
+    window.removeEventListener('resize', handlers.onViewportChange)
+    window.removeEventListener('blur', handlers.onViewportChange)
+    window.removeEventListener('scroll', handlers.onViewportChange, true)
+  }
+  if (menu !== null && menu.parentElement !== null) menu.parentElement.removeChild(menu)
+}
+
+function positionLanguageMenu(menu, anchor) {
+  // 触发按钮是 pill 本身（.dmk-lang-value，折叠 chevron 在按钮内），宽度按文案
+  // 自然收缩。菜单右缘对齐按钮右缘、向左展开；短 pill（中文 / English）时
+  // 不会顶出设置面板。
+  const trigger = typeof anchor.querySelector === 'function' && !anchor.classList?.contains('dmk-lang-value')
+    ? anchor.querySelector('.dmk-lang-value') : anchor
+  const rect = (trigger !== null ? trigger : anchor).getBoundingClientRect()
+  const width = menu.offsetWidth || 220
+  const height = menu.offsetHeight || 170
+  const margin = 8
+  const panel = typeof anchor.closest === 'function' ? anchor.closest('.dmk-settings') : null
+  const panelRect = panel !== null ? panel.getBoundingClientRect() : null
+  const leftBound = Math.max(margin, panelRect !== null ? panelRect.left + margin : margin)
+  const rightBound = Math.min(window.innerWidth - margin, panelRect !== null ? panelRect.right - margin : window.innerWidth - margin)
+  let left = rect.right - width
+  if (left < leftBound) left = leftBound
+  if (left + width > rightBound) left = Math.max(leftBound, rightBound - width)
+  let top = rect.bottom + 6
+  if (top + height > window.innerHeight - margin) top = Math.max(margin, rect.top - height - 6)
+  menu.style.left = Math.round(left) + 'px'
+  menu.style.top = Math.round(top) + 'px'
+}
+
+function chooseUiLanguage(value) {
+  if (!writeLanguageChoice(value)) return
+  closeLanguageMenu(true)
+  applyUiLanguage()
+}
+
+function openLanguageMenu(anchor) {
+  if (anchor === null || anchor === undefined) return
+  if (languageMenu !== null && languageMenuAnchor === anchor) { closeLanguageMenu(false); return }
+  closeLanguageMenu(false)
+  const choice = readLanguageChoice()
+  const menu = document.createElement('div')
+  menu.className = 'dmk-lang-menu'
+  menu.setAttribute('role', 'menu')
+  menu.setAttribute('aria-label', tr('界面语言', 'Interface language'))
+  menu.setAttribute('data-dmk-lang-menu', '1')
+  menu.setAttribute('data-dmk-i18n-skip', '1')
+  // 壁纸插件会把 DSH 的 surface / elevated token 调成透明。语言菜单用不透明实色，
+  // 并写成 inline !important，避免被主题或壁纸插件的 CSS 覆盖回去。
+  const darkTheme = document.body !== null && document.body.hasAttribute('data-ds-dark-theme')
+  menu.style.setProperty('background-color', darkTheme ? '#2b2d33' : '#ffffff', 'important')
+  menu.style.setProperty('background-image', 'none', 'important')
+  menu.style.setProperty('opacity', '1', 'important')
+  menu.style.setProperty('backdrop-filter', 'none', 'important')
+  menu.style.setProperty('color', darkTheme ? '#eef2f8' : '#1d2330', 'important')
+
+  const title = document.createElement('div')
+  title.className = 'dmk-lang-menu__title'
+  title.textContent = tr('界面语言', 'Interface language')
+  menu.appendChild(title)
+
+  const options = [
+    { value: 'auto', label: tr('跟随DSH', 'Follow DSH'), hint: languageEffectiveLabel() },
+    { value: 'zh', label: '中文', hint: '' },
+    { value: 'en', label: 'English', hint: '' },
+  ]
+  const items = []
+  for (const option of options) {
+    const item = document.createElement('button')
+    item.type = 'button'
+    item.className = 'dmk-lang-menu__item'
+    item.setAttribute('role', 'menuitemradio')
+    item.setAttribute('aria-checked', choice === option.value ? 'true' : 'false')
+    item.setAttribute('data-lang-value', option.value)
+    const mark = document.createElement('span')
+    mark.className = 'dmk-lang-menu__check'
+    mark.setAttribute('aria-hidden', 'true')
+    mark.textContent = choice === option.value ? '✓' : ''
+    const label = document.createElement('span')
+    label.className = 'dmk-lang-menu__label'
+    label.textContent = option.label
+    const hint = document.createElement('span')
+    hint.className = 'dmk-lang-menu__hint'
+    hint.textContent = option.hint
+    item.append(mark, label, hint)
+    item.addEventListener('click', () => chooseUiLanguage(option.value))
+    menu.appendChild(item)
+    items.push(item)
+  }
+  document.body.appendChild(menu)
+  positionLanguageMenu(menu, anchor)
+  anchor.setAttribute('aria-expanded', 'true')
+  languageMenu = menu
+  languageMenuAnchor = anchor
+
+  const focusItem = (item) => { if (item && typeof item.focus === 'function') item.focus({ preventScroll: true }) }
+  const checked = items.find((item) => item.getAttribute('aria-checked') === 'true') || items[0]
+  focusItem(checked)
+
+  const onDocPointerDown = (event) => {
+    if (languageMenu === null) return
+    const target = event.target
+    if (target instanceof Node && (languageMenu.contains(target) || (languageMenuAnchor !== null && languageMenuAnchor.contains(target)))) return
+    closeLanguageMenu(false)
+  }
+  const onDocKeyDown = (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      event.stopPropagation()
+      closeLanguageMenu(true)
+      return
+    }
+    if (event.key === 'Tab') {
+      // 菜单没有焦点陷阱：Tab 离开时收起菜单并把焦点留在触发按钮上，避免菜单悬在
+      // 页面上方却够不到。
+      event.preventDefault()
+      closeLanguageMenu(true)
+      return
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp' && event.key !== 'Home' && event.key !== 'End') return
+    const index = items.indexOf(document.activeElement)
+    let next = index
+    if (event.key === 'ArrowDown') next = index < 0 ? 0 : (index + 1) % items.length
+    if (event.key === 'ArrowUp') next = index < 0 ? items.length - 1 : (index - 1 + items.length) % items.length
+    if (event.key === 'Home') next = 0
+    if (event.key === 'End') next = items.length - 1
+    event.preventDefault()
+    focusItem(items[next])
+  }
+  const onViewportChange = () => closeLanguageMenu(false)
+  languageMenuHandlers = { onDocPointerDown, onDocKeyDown, onViewportChange }
+  document.addEventListener('pointerdown', onDocPointerDown, true)
+  document.addEventListener('keydown', onDocKeyDown, true)
+  window.addEventListener('resize', onViewportChange)
+  window.addEventListener('blur', onViewportChange)
+  window.addEventListener('scroll', onViewportChange, true)
+}
+
+/** 语言切换后的统一入口：重翻当前 DOM、更新语言行；英文时继续观察新渲染。 */
+function applyUiLanguage() {
+  const english = isEnglishUi()
+  // 菜单的 label / hint 是打开时按当时语言生成的；DSH 语言在菜单开着时变化就收起，
+  // 否则会留一张旧语言的菜单（选中项与提示都不再对应）。
+  if (languageMenu !== null) closeLanguageMenu(true)
+  if (document.body !== null) translateTree(document.body, english)
+  refreshLanguageRow()
+  window.dispatchEvent(new CustomEvent('dsh-model-deck:language-changed', { detail: { language: english ? 'en' : 'zh' } }))
+}
+
+let i18nObserver = null
+let dshLocaleUnsubscribe = null
+let dshLocaleRetryTimer = 0
+let dshLocaleAttempts = 0
+
+function detachDshLocaleWatch() {
+  if (dshLocaleRetryTimer !== 0) {
+    window.clearTimeout(dshLocaleRetryTimer)
+    dshLocaleRetryTimer = 0
+  }
+  if (typeof dshLocaleUnsubscribe === 'function') {
+    try { dshLocaleUnsubscribe() } catch {}
+  }
+  dshLocaleUnsubscribe = null
+  dshLocaleAttempts = 0
+}
+
+/** 订阅 DSH locale 变化：auto 模式立即跟随；手动 zh / en 不受影响。
+ *  locale 服务可能在插件 start 稍后才 provide，所以前 10 秒每 500ms 重试。 */
+function attachDshLocaleWatch() {
+  if (dshLocaleUnsubscribe !== null) return
+  const locale = dshLocaleService()
+  if (locale !== null && typeof locale.subscribe === 'function') {
+    try {
+      const off = locale.subscribe(() => {
+        if (readLanguageChoice() === 'auto') applyUiLanguage()
+      })
+      dshLocaleUnsubscribe = typeof off === 'function' ? off : () => {}
+      if (readLanguageChoice() === 'auto') applyUiLanguage()
+      return
+    } catch {}
+  }
+  if (dshLocaleAttempts < 20) {
+    dshLocaleAttempts += 1
+    dshLocaleRetryTimer = window.setTimeout(() => {
+      dshLocaleRetryTimer = 0
+      attachDshLocaleWatch()
+    }, 500)
+  }
+}
+
+/** 只在新增子树里找已标记的宿主行标签（中文模式下也要跟随宿主语言变化）。 */
+function localizeRootLabelsIn(root, english) {
+  if (root === null || root === undefined) return
+  if (root.nodeType === 3) {
+    const parent = root.parentElement
+    if (parent !== null && typeof parent.closest === 'function' && parent.closest('[data-dmk-root-label]') !== null) localizeHostRootLabel(root, english)
+    return
+  }
+  if (root.nodeType !== 1) return
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+    const parent = node.parentElement
+    if (parent !== null && typeof parent.closest === 'function' && parent.closest('[data-dmk-root-label]') !== null) localizeHostRootLabel(node, english)
+  }
+}
+
+/** 增量翻译：只处理变更的文本 / 属性 / 新增子树，绝不为了聊天里的每个字
+ *  去全量扫 document.body（DSH 正文流式更新很频繁，全量扫会拖慢主进程页面）。
+ *  宿主行标签（模型 / 推理等级 / 智能体团队协作）在中文模式下也要反向跟随宿主重绘。 */
+function translateI18nMutations(mutations) {
+  const english = isEnglishUi()
+  for (const mutation of mutations) {
+    if (mutation.type === 'characterData') {
+      const parent = mutation.target.parentElement
+      const rootLabelDone = parent !== null && typeof parent.closest === 'function'
+        && parent.closest('[data-dmk-root-label]') !== null
+        && localizeHostRootLabel(mutation.target, english)
+      if (!rootLabelDone && english && parent !== null && i18nOwned(parent)) {
+        translateOneTextNode(mutation.target, true)
+      }
+      continue
+    }
+    if (mutation.type === 'attributes') {
+      const element = mutation.target
+      if (english && element.nodeType === 1 && i18nOwned(element)) translateOneAttr(element, mutation.attributeName, true)
+      continue
+    }
+    if (mutation.type === 'childList') {
+      for (const added of mutation.addedNodes) {
+        if (added.nodeType === 3) {
+          const parent = added.parentElement
+          const rootLabelDone = parent !== null && typeof parent.closest === 'function'
+            && parent.closest('[data-dmk-root-label]') !== null
+            && localizeHostRootLabel(added, english)
+          if (!rootLabelDone && english && parent !== null && i18nOwned(parent)) {
+            translateOneTextNode(added, true)
+          }
+        } else if (added.nodeType === 1) {
+          if (english) translateTree(added, true)
+          else localizeRootLabelsIn(added, false)
+        }
+      }
+    }
+  }
+}
+
+const I18N_CSS = `
+.dmk-f-row--lang { cursor: default; }
+.dmk-f-row--lang .dmk-f-row__side { gap: 0; }
+.dmk-lang-value { appearance: none; display: inline-flex; align-items: center; justify-content: flex-start; gap: 8px; width: auto; max-width: none; height: 30px; padding: 0 10px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: 9px; font: inherit; font-size: 12px; line-height: 1; white-space: nowrap; color: var(--dsw-alias-label-primary, #eef2f8); background: color-mix(in srgb, currentColor 4%, transparent); cursor: pointer; transition: background-color .15s ease, border-color .15s ease; }
+.dmk-lang-value:hover { background: color-mix(in srgb, currentColor 8%, transparent); border-color: color-mix(in srgb, currentColor 28%, transparent); }
+.dmk-lang-value:focus-visible { outline: 2px solid color-mix(in srgb, var(--dsw-alias-state-business-primary, #5b8cff) 70%, transparent); outline-offset: 2px; }
+.dmk-lang-chev { opacity: .62; flex: none; display: inline-flex; align-items: center; margin-left: 1px; }
+.dmk-lang-chev svg { width: 13px; height: 13px; }
+.dmk-lang-menu { position: fixed; z-index: 2147483000; min-width: 212px; padding: 6px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .14); background-color: #2b2d33 !important; background-image: none !important; color: #eef2f8; box-shadow: 0 14px 36px rgba(0, 0, 0, .34), 0 2px 6px rgba(0, 0, 0, .18); font: inherit; isolation: isolate; }
+body:not([data-ds-dark-theme]) .dmk-lang-menu { background-color: #ffffff !important; border-color: rgba(0, 0, 0, .12); color: #1d2330; }
+.dmk-lang-menu__title { padding: 4px 9px 5px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--dsw-alias-label-secondary, #98a4b8); }
+.dmk-lang-menu__item { display: flex; align-items: center; width: 100%; gap: 7px; padding: 8px 9px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 12.5px; line-height: 1.35; text-align: left; cursor: pointer; }
+.dmk-lang-menu__item:hover, .dmk-lang-menu__item:focus-visible { background: color-mix(in srgb, currentColor 8%, transparent); outline: none; }
+.dmk-lang-menu__item[aria-checked="true"] { background: color-mix(in srgb, var(--dsw-alias-state-business-primary, #5b8cff) 16%, transparent); font-weight: 600; }
+.dmk-lang-menu__check { width: 14px; flex: none; text-align: center; font-size: 12px; color: var(--dsw-alias-state-business-primary, #5b8cff); }
+.dmk-lang-menu__label { flex: 0 0 auto; }
+.dmk-lang-menu__hint { margin-left: auto; padding-left: 12px; font-size: 11px; font-weight: 400; color: var(--dsw-alias-label-secondary, #98a4b8); }
+`.trim()
+
+function installI18n() {
+  if (i18nObserver !== null) return () => {}
+  const style = document.createElement('style')
+  style.setAttribute(MARK, 'i18n-style')
+  style.textContent = I18N_CSS
+  document.head.appendChild(style)
+  i18nObserver = new MutationObserver((mutations) => {
+    translateI18nMutations(mutations)
+  })
+  i18nObserver.observe(document.body, {
+    childList: true, subtree: true, characterData: true,
+    attributes: true, attributeFilter: ['placeholder', 'title', 'aria-label'],
+  })
+  attachDshLocaleWatch()
+  // 浏览器语言变化只作无 DSH locale 服务时的回退；有 DSH locale 时 activeUiLanguage
+  // 仍以 DSH 语言为准，所以这里重算不会把手动 zh / en 改掉。
+  const onSystemLanguageChange = () => {
+    if (readLanguageChoice() === 'auto') applyUiLanguage()
+  }
+  window.addEventListener('languagechange', onSystemLanguageChange)
+  if (isEnglishUi()) translateTree(document.body, true)
+  refreshLanguageRow()
+  return () => {
+    if (i18nObserver !== null) { i18nObserver.disconnect(); i18nObserver = null }
+    detachDshLocaleWatch()
+    window.removeEventListener('languagechange', onSystemLanguageChange)
+    closeLanguageMenu(false)
+    style.remove()
+    if (document.body !== null) translateTree(document.body, false)
+  }
 }
 
 function start() {
@@ -11880,6 +13523,8 @@ function start() {
   motion.setAttribute(MARK, 'style')
   motion.textContent = `${MOTION_CSS}\n${EFFORT_CSS}\n${SKIN_PACK_CSS}\n${SKIN_PACK2_CSS}\n${SKIN_PACK3_CSS}\n${SKIN_PACK4_CSS}\n${LOCK_CSS}\n${BUSY_CSS}\n${SOLID_CSS}\n${SETTINGS_CSS}\n${SKIN_LAYOUT_CSS}\n${FUSE_CSS}\n${TABS_CSS}\n${SKIN_ROW_CSS}\n${SKIN_MENU_CSS}\n${GROOVE_CSS}`
   document.head.appendChild(motion)
+  // 语言层：observer 只在英文时干活；中文默认零改动，切回中文能逐字还原。
+  const stopI18n = installI18n()
 
   // 记住的「隐藏新会话按钮」要在启动时就落地：设置页可能一直不打开，
   // 而用户勾过的选择必须从下一次启动起就生效。
@@ -12010,8 +13655,10 @@ function start() {
   }
 
   return () => {
+    stopI18n()
     window.removeEventListener('error', onError)
     if (fullAccessTimer !== 0) clearTimeout(fullAccessTimer)
+    if (macRestartWatchdogTimer !== 0) { clearTimeout(macRestartWatchdogTimer); macRestartWatchdogTimer = 0 }
     stopAccountMenuRestart()
     unmountRuntime()
     for (const menu of Array.from(tracked)) forget(menu)
@@ -12026,6 +13673,10 @@ function start() {
     // 卸载时把按钮还回去：这条 CSS 改的是宿主侧栏，不能留在页面上。
     const hideNewSessionStyle = document.querySelector('style[data-dmk-hide-new-session]')
     if (hideNewSessionStyle !== null) hideNewSessionStyle.remove()
+    // 用户皮肤 CSS 也必须随卸载移除；否则停用/卸载插件后，用户皮肤的选择器仍留在
+    // 页面里（甚至可能影响已经恢复的宿主界面）。
+    const userSkinStyle = document.querySelector('style[data-dmk-user-skins]')
+    if (userSkinStyle !== null) userSkinStyle.remove()
     if (window.__dmkDeck !== undefined) delete window.__dmkDeck
   }
 }
@@ -12764,6 +14415,53 @@ function makeSettingsSection(React) {
     d: 'M12 21s-6.7-4.35-9.33-8.03C.6 9.83 2.02 5.5 5.6 4.63c2.04-.5 4.02.31 5.2 1.98l1.2 1.68 1.2-1.68c1.18-1.67 3.16-2.48 5.2-1.98 3.58.87 5 5.2 2.93 8.34C18.7 16.65 12 21 12 21z',
   }))
 
+  // ---- 主题页（方案 B · 只保留「默认」主题）的静态预览零件 ----
+  // 预览滑轨不是真滑轨：复用 .dmk-effort 的样式和透明水晶皮肤 CSS，但不建 Rail、
+  // 不绑定指针 / 键盘、不写进 RAILS；外层 aria-hidden，读屏只会读到卡片文字。
+  const THEME_SWATCHES = ['#0f1720', '#67e8f9', '#c084fc', '#f0abfc']
+  const themeSwatches = (small = false) => h('span', {
+    className: 'dmk-theme__swatches' + (small ? ' dmk-theme__swatches--sm' : ''),
+    'data-dmk-theme-swatches': small ? 'card' : 'hero',
+    'aria-hidden': 'true',
+  }, THEME_SWATCHES.map((color, index) => h('span', {
+    key: index,
+    className: 'dmk-theme__swatch',
+    style: { background: color },
+  })))
+  const themeChevron = () => h('svg', {
+    viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false',
+  }, h('path', {
+    d: 'm6 9 6 6 6-6', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8,
+    strokeLinecap: 'round', strokeLinejoin: 'round',
+  }))
+  const themeDeck = (mini) => h('div', {
+    className: 'dmk-theme-deck' + (mini ? ' dmk-theme-deck--mini' : ''),
+    // 卡片整块是静态缩略图（读屏只读外层卡片文字）；Hero 里只留滑块给读屏 / 键盘，
+    // 其余模型行、皮肤行、团队开关只是模拟实机的展示，不是可操作控件。
+    'aria-hidden': mini ? 'true' : undefined,
+  },
+    mini ? null : h('div', { className: 'dmk-theme-deck__row dmk-theme-deck__row--team', 'aria-hidden': 'true' },
+      h('span', null, '智能体团队协作'),
+      h('span', { className: 'dmk-theme-deck__toggle' })
+    ),
+    h('div', { className: 'dmk-theme-deck__row', 'aria-hidden': 'true' },
+      h('span', { className: 'dmk-theme-deck__label' }, '模型'),
+      h('span', { className: 'dmk-theme-deck__value' }, 'DeepSeek V4.1 Flash 1214 cc', themeChevron())
+    ),
+    h('div', { className: 'dmk-theme-deck__row', 'aria-hidden': 'true' },
+      h('span', { className: 'dmk-theme-deck__label' }, '皮肤'),
+      h('span', { className: 'dmk-theme-deck__value', 'data-dmk-theme-skin-value': mini ? 'card' : 'hero' },
+        h('span', { 'data-dmk-theme-skin-label': mini ? 'card' : 'hero' }, '默认'),
+        themeChevron())
+    ),
+    mini ? null : h('div', { className: 'dmk-theme-deck__row', 'aria-hidden': 'true' },
+      h('span', { className: 'dmk-theme-deck__label' }, '推理等级'),
+      h('span', { className: 'dmk-theme-deck__value', 'data-dmk-theme-effort-value': 'hero' },
+        LIVE_PREVIEW_LEVELS[LIVE_PREVIEW_LEVELS.length - 1].label)
+    ),
+    h('div', { className: 'dmk-theme-deck__rail', 'data-dmk-theme-rail': mini ? 'card' : 'hero' })
+  )
+
   /** 46px swatch: the one element that identifies a skin at a glance. */
   function SkinThumb({ skin }) {
     const ballRef = React.useRef(null)
@@ -13037,10 +14735,24 @@ function makeSettingsSection(React) {
       }
       const paintAll = () => {
         const all = railsRef.current.concat(userEntries)
+        const themeRails = themeEntries.map((entry) => entry.rail)
         // 先把全部轨的 style 写完，再统一量一次 --step：paintEffort 里唯一读布局的就是它，
         // 其余全是写，且这些写都不改 track / knob 的计算尺寸。
         for (const entry of all) paintEntry(entry, true)
-        paintTickSteps(all.map((entry) => entry.rail))
+        for (const entry of themeEntries) {
+          const rail = entry.rail
+          // 主题页两处预览：真 Rail；Hero 保留用户拖到的档位，卡片静态快照固定在满档。
+          // 皮肤跟随当前设置（applySkinToAll 也会同步）。
+          applySkinToRail(rail)
+          const index = entry.which === 'hero' ? themeHeroIndex : LIVE_PREVIEW_LEVELS.length - 1
+          paintEffort(rail, { index, levels: LIVE_PREVIEW_LEVELS }, true)
+          if (entry.which === 'card') {
+            // 静态卡片的星球球不在 LIVE_BALLS 里（不跑动画）：换皮 / 关闭开关后补画一帧。
+            if (rail.planetBall) rail.planetBall.draw()
+            if (rail.offBall) rail.offBall.draw()
+          }
+        }
+        paintTickSteps(all.map((entry) => entry.rail).concat(themeRails))
       }
       // A rail press means "use this skin": the row that was not active before
       // becomes the active one, which also parks the other two at the middle.
@@ -13208,7 +14920,11 @@ function makeSettingsSection(React) {
         const commonMatch = commonRows.some((row) => matched.get(row))
         const moreMatch = moreRows.some((row) => matched.get(row))
         const dangerBody = otherPanel.querySelector('[data-fbody="danger"]')
-        const dangerHay = ('危险区域 新会话默认完全权限 完全权限 权限 危险 '
+        // 英文界面下 dangerBody 是英文，没有中文关键词；补上英文同义词（尤其是空态提示
+        // 推荐的 permissions），否则搜 “permissions” 永远 0 结果。
+        const dangerHay = ((isEnglishUi()
+          ? 'danger zone new session default full access full access permission permissions '
+          : '危险区域 新会话默认完全权限 完全权限 权限 危险 ')
           + (dangerBody === null ? '' : dangerBody.textContent)).toLowerCase()
         const dangerMatch = !searching || dangerHay.includes(q)
 
@@ -13245,7 +14961,7 @@ function makeSettingsSection(React) {
         const metaLabel = otherPanel.querySelector('.dmk-other__meta-label')
         const count = otherPanel.querySelector('.dmk-other__count')
         if (metaLabel !== null) metaLabel.textContent = searching ? '搜索结果' : '全部设置'
-        if (count !== null) count.textContent = searching ? `匹配 ${matchedCount} 项` : '共 5 项设置'
+        if (count !== null) count.textContent = searching ? `匹配 ${matchedCount} 项` : '共 6 项设置'
         if (otherEmpty !== null) {
           otherEmpty.hidden = !(searching && !commonMatch && !moreMatch && !dangerMatch)
         }
@@ -13258,6 +14974,11 @@ function makeSettingsSection(React) {
         if (otherPanel === null) return
         for (const row of otherRows) {
           const key = row.getAttribute('data-frow')
+          // 语言是菜单行，不是开关；总开关关掉时也不把它变灰。
+          if (key === 'language') {
+            row.classList.remove('is-disabled')
+            continue
+          }
           const on = state[key] === true
           const sw = row.querySelector('.dmk-switch')
           if (sw !== null) {
@@ -13277,12 +14998,13 @@ function makeSettingsSection(React) {
         }
         const groups = [
           { id: 'common', keys: ['merge', 'hideNewSession', 'rememberWindowSize'] },
-          { id: 'more', keys: ['hideDiscovered', 'restart'] },
+          // 「更多」多了语言菜单行：项目数 3，但「已开启」仍只数两个开关。
+          { id: 'more', keys: ['hideDiscovered', 'restart'], total: 3 },
         ]
         for (const group of groups) {
           const on = group.keys.filter((key) => state[key] === true).length
           const sum = otherPanel.querySelector(`[data-fsum="${group.id}"]`)
-          if (sum !== null) sum.textContent = `${group.keys.length} 项 · ${on} 项已开启`
+          if (sum !== null) sum.textContent = `${group.total === undefined ? group.keys.length : group.total} 项 · ${on} 项已开启`
           const dots = otherPanel.querySelectorAll(`[data-fdots="${group.id}"] .dmk-f-exp__dot`)
           dots.forEach((dot, index) => dot.classList.toggle('is-on', state[group.keys[index]] === true))
         }
@@ -13324,8 +15046,8 @@ function makeSettingsSection(React) {
       const onOtherKeyDown = (event) => {
         if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return
         if (event.defaultPrevented || event.isComposing) return
-        // 确认弹窗打开时，/ 不能越过弹窗去聚焦后面的搜索框。
-        if (document.querySelector('[data-dmk-modal]') !== null) return
+        // 确认弹窗 / 导入安全提醒 / 语言菜单打开时，/ 不能越过它们去聚焦后面的搜索框。
+        if (document.querySelector('[data-dmk-modal], [data-dmk-lang-menu], .dmk-warn-layer') !== null) return
         if (otherPanel === null || otherPanel.hidden || otherSearch === null) return
         const target = event.target
         if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]') !== null) return
@@ -13335,6 +15057,147 @@ function makeSettingsSection(React) {
       if (otherSearch !== null) otherSearch.addEventListener('input', onOtherInput)
       if (otherPanel !== null) otherPanel.addEventListener('click', onOtherClick)
       document.addEventListener('keydown', onOtherKeyDown, true)
+
+      // ---- 主题页（方案 B · 只保留「默认」主题）--------------------------------
+      // 「默认」是唯一的主题（版式 + Hero / 卡片），总开关开着就一直是使用中；皮肤是
+      // 独立设置：两处预览滑轨、「皮肤」行、说明都实时跟随用户当前选的皮肤，不再把
+      // 预览固定成透明水晶。总开关关闭时预览退回 DSH 原生（极简）。
+      const themePanel = root.querySelector('.dmk-settings__panel[data-panel="theme"]')
+      const themeApply = themePanel === null ? null : themePanel.querySelector('[data-dmk-theme-apply]')
+      const themeCard = themePanel === null ? null : themePanel.querySelector('[data-dmk-theme-card]')
+      const themeEyebrow = themePanel === null ? null : themePanel.querySelector('.dmk-theme__eyebrow')
+      const themeBadge = themePanel === null ? null : themePanel.querySelector('.dmk-theme__badge')
+      const themeSkinValues = themePanel === null ? [] : Array.from(themePanel.querySelectorAll('[data-dmk-theme-skin-value]'))
+      const themeSkinLabels = themePanel === null ? [] : Array.from(themePanel.querySelectorAll('[data-dmk-theme-skin-label]'))
+      const themeEffortValues = themePanel === null ? [] : Array.from(themePanel.querySelectorAll('[data-dmk-theme-effort-value]'))
+      const themeDescs = themePanel === null ? [] : Array.from(themePanel.querySelectorAll('[data-dmk-theme-desc]'))
+      const themeSwatchNodes = themePanel === null ? [] : Array.from(themePanel.querySelectorAll('[data-dmk-theme-swatches]'))
+      const themeRailMounts = themePanel === null ? [] : Array.from(themePanel.querySelectorAll('[data-dmk-theme-rail]'))
+      // 预览滑轨是真 Rail（buildRail），进 RAILS，切皮肤时 applySkinToAll() 自动换皮。
+      // Hero：唯一可交互的预览——只允许拖动 / 键盘调滑块，模拟实机；其余行纯展示，不可点。
+      // 卡片：静态皮肤快照——真 Rail 渲染后冻结 CSS 动画、星球 canvas 只画一帧；不进 Tab 顺序。
+      const themeEntries = []
+      for (const mount of themeRailMounts) {
+        const which = mount.getAttribute('data-dmk-theme-rail')
+        const rail = buildRail()
+        rail.preview = true
+        rail.interactive = false
+        if (which === 'hero') {
+          rail.interactive = true
+          rail.track.setAttribute('aria-label', '推理等级')
+        } else {
+          rail.track.tabIndex = -1
+          rail.track.removeAttribute('role')
+          rail.track.removeAttribute('aria-label')
+          rail.root.setAttribute('aria-hidden', 'true')
+          // 静态卡片的球不参与 rAF 动画；只在换皮 / 打开时画一帧（见 paintAll 与下方补画）。
+          LIVE_BALLS.delete(rail.planetBall)
+          LIVE_BALLS.delete(rail.offBall)
+        }
+        mount.appendChild(rail.root)
+        themeEntries.push({ rail, mount, which })
+      }
+      const themeHeroEntry = themeEntries.find((entry) => entry.which === 'hero') || null
+      const themeCardEntry = themeEntries.find((entry) => entry.which === 'card') || null
+      let themeHeroIndex = LIVE_PREVIEW_LEVELS.length - 1
+      // Hero 的「推理等级」这一行要跟着滑块（拖动 / 键盘 / 松手）实时显示当前档位；
+      // 它只是主题预览里的模拟行，不会提交到真实会话的 reasoningEffort。
+      const paintThemeEffort = (index) => {
+        const level = LIVE_PREVIEW_LEVELS[index]
+        if (level === undefined) return
+        for (const node of themeEffortValues) {
+          if (node.textContent !== level.label) node.textContent = level.label
+        }
+      }
+      paintThemeEffort(themeHeroIndex)
+      const themeBindings = []
+      if (themeHeroEntry !== null) {
+        const rail = themeHeroEntry.rail
+        rail.levels = LIVE_PREVIEW_LEVELS
+        rail.count = LIVE_PREVIEW_LEVELS.length
+        themeBindings.push(bindRowRail(rail, {
+          onPreview: (index) => {
+            const level = LIVE_PREVIEW_LEVELS[index]
+            setAttrIfChanged(rail.track, 'aria-valuenow', String(index))
+            if (level !== undefined) setAttrIfChanged(rail.track, 'aria-valuetext', level.label)
+            paintThemeEffort(index)
+          },
+          onSettle: (index) => {
+            themeHeroIndex = index
+            paintEffort(rail, { index, levels: LIVE_PREVIEW_LEVELS })
+            paintThemeEffort(index)
+          },
+        }))
+      }
+      if (themeCardEntry !== null) {
+        const rail = themeCardEntry.rail
+        // 星球贴图解码是异步的：首帧可能还是兜底圆盘，贴图到位后再补画一帧（静态卡片不在 rAF 里）。
+        void loadPlanetAssets().then(() => {
+          if (rail.planetBall) rail.planetBall.draw()
+          if (rail.offBall) rail.offBall.draw()
+        })
+      }
+      const activeSettingsTab = () => {
+        const active = root.querySelector('.dmk-settings__tab.is-active')
+        return active === null ? '' : active.getAttribute('data-tab')
+      }
+      const themeIsActive = (state) => state.enabled === true
+      const headerStatusText = (state) => {
+        if (fuseReason !== '') return '已自动关闭 · 插件保护'
+        if (!state.enabled) return '已关闭 · 已恢复 DSH 原生'
+        // 主题页里当前外观叫「默认」（唯一主题，总开关开着即使用中）；皮肤页 / 其他页签显示实际皮肤名。
+        if (activeSettingsTab() === 'theme') return '当前启用 · 默认'
+        return '当前启用 · ' + SKIN_NAMES[state.skin]
+      }
+      const setTextIfChanged = (el, text) => {
+        if (el !== null && el.textContent !== text) el.textContent = text
+      }
+      const syncThemePage = () => {
+        const state = getSkinState()
+        const active = themeIsActive(state)
+        const effectiveSkin = state.enabled ? state.skin : 'native'
+        const userSkin = isUserSkin(effectiveSkin)
+        const skinLabel = effectiveSkin === 'crystal'
+          ? '默认'
+          : (SKIN_NAMES[effectiveSkin] || effectiveSkin)
+        if (themePanel !== null) {
+          if (themeApply !== null) {
+            themeApply.disabled = true
+            setTextIfChanged(themeApply, active ? '当前使用' : '应用主题')
+            const title = state.enabled ? '' : '请先开启顶部总开关'
+            if (themeApply.title !== title) themeApply.title = title
+          }
+          setTextIfChanged(themeEyebrow, active ? '当前主题 · 使用中' : '主题预览')
+          if (themeBadge !== null) themeBadge.hidden = !active
+          if (themeCard !== null) {
+            themeCard.classList.toggle('is-active', active)
+            themeCard.setAttribute('aria-pressed', active ? 'true' : 'false')
+            themeCard.disabled = !state.enabled
+          }
+          for (const label of themeSkinLabels) setTextIfChanged(label, skinLabel)
+          for (const value of themeSkinValues) {
+            if (userSkin) value.setAttribute('data-dmk-i18n-skip', '1')
+            else value.removeAttribute('data-dmk-i18n-skip')
+          }
+          const heroDesc = effectiveSkin === 'crystal'
+            ? '透明水晶滑轨，跟随 DSH 深浅色。'
+            : (SKIN_DESCRIPTIONS[effectiveSkin] || (userSkin || skinLabel === '默认' ? skinLabel : skinLabel + '滑轨'))
+          const cardMeta = effectiveSkin === 'crystal' ? '透明水晶滑轨' : skinLabel
+          for (const node of themeDescs) {
+            const card = node.getAttribute('data-dmk-theme-desc') === 'card'
+            setTextIfChanged(node, card ? cardMeta : heroDesc)
+            if (userSkin) node.setAttribute('data-dmk-i18n-skip', '1')
+            else node.removeAttribute('data-dmk-i18n-skip')
+          }
+          for (const node of themeSwatchNodes) node.hidden = effectiveSkin !== 'crystal'
+          if (themeHeroEntry !== null) {
+            // 只有主题在使用中（总开关开着）才允许拖 Hero 预览；关闭时退回只读 native 展示。
+            themeHeroEntry.rail.interactive = state.enabled
+            themeHeroEntry.rail.track.tabIndex = state.enabled ? 0 : -1
+          }
+        }
+        setTextIfChanged(root.querySelector('.dmk-settings__status'), headerStatusText(state))
+      }
 
       let lastActiveSkin = null
       const sync = () => {
@@ -13378,16 +15241,6 @@ function makeSettingsSection(React) {
           entry.rail.track.style.touchAction = state.enabled ? 'none' : 'auto'
         }
         root.classList.toggle('is-off', !state.enabled)
-        const status = root.querySelector('.dmk-settings__status')
-        if (status !== null) {
-          if (fuseReason !== '') {
-            status.textContent = '已自动关闭 · 插件保护'
-          } else {
-            status.textContent = state.enabled
-              ? '当前启用 · ' + SKIN_NAMES[activeSkin]
-              : '已关闭 · 已恢复 DSH 原生'
-          }
-        }
         const fuseNote = root.querySelector('.dmk-settings__fuse')
         if (fuseNote !== null) {
           if (fuseReason !== '') {
@@ -13413,6 +15266,7 @@ function makeSettingsSection(React) {
         // 也是本版本写的，才算「已开启」；否则一律显示关闭。
         syncFullAccessRow()
         if (typeof randomBridge.refresh === 'function') randomBridge.refresh()
+        syncThemePage()
         paintAll()
       }
 
@@ -13563,7 +15417,9 @@ function makeSettingsSection(React) {
       const removeCat = (catId) => {
         if (!catExists(catId)) return
         const name = catNameOf(catId)
-        if (!window.confirm('删除分类「' + name + '」？分类里的皮肤会回到「未分类」，皮肤本身不会被删除。')) return
+        if (!window.confirm(isEnglishUi()
+          ? 'Delete category “' + name + '”? Skins in it will move to “Uncategorized” and won’t be deleted.'
+          : '删除分类「' + name + '」？分类里的皮肤会回到「未分类」，皮肤本身不会被删除。')) return
         removeUserCat(catId)
         if (importCat === catId) {
           importCat = 'all'
@@ -13617,6 +15473,7 @@ function makeSettingsSection(React) {
         if (impMenuLayer === null || impMenuLayer.hidden || impMenu === null) return
         if (event.key === 'Escape') {
           event.preventDefault()
+          event.stopImmediatePropagation()
           closeCatMenu()
           return
         }
@@ -13627,6 +15484,7 @@ function makeSettingsSection(React) {
         const next = event.key === 'ArrowDown' ? (at + 1) % items.length : (at - 1 + items.length) % items.length
         items[next].focus({ preventScroll: true })
         event.preventDefault()
+        event.stopPropagation()
       }
       const onMenuDismiss = () => { closeCatMenu() }
 
@@ -13668,13 +15526,14 @@ function makeSettingsSection(React) {
         }
         // 读取失败的目录：以前只汇总成一段文字，没有行也没有删除入口。
         for (const fail of userSkins.failures) {
+          const failFolder = typeof fail.folder === 'string' && fail.folder !== '' ? fail.folder : fail.id
           models.push({
             kind: 'fail',
-            sel: 'fail:' + fail.id,
-            id: fail.id,
-            folder: fail.id,
+            sel: 'fail:' + failFolder,
+            id: typeof fail.id === 'string' && fail.id !== '' ? fail.id : failFolder,
+            folder: failFolder,
             skin: '',
-            name: fail.id,
+            name: failFolder,
             desc: '',
             cat: '',
             active: false,
@@ -14048,25 +15907,45 @@ function makeSettingsSection(React) {
       }
 
       const importBatchDelete = async () => {
+        if (deleteInFlight) return
         const models = importPicked()
         if (models.length === 0) return
-        if (!window.confirm('删除选中的 ' + models.length + ' 款皮肤？删除后文件会从皮肤目录移除。')) return
-        const failed = []
-        for (const model of models) {
-          try {
-            await deleteUserSkinById(model.folder)
-          } catch (error) {
-            failed.push(model.folder + '：' + (error instanceof Error ? error.message : String(error)))
+        if (!window.confirm(isEnglishUi()
+          ? 'Delete ' + models.length + ' selected skins? Their files will also be removed from the skins folder.'
+          : '删除选中的 ' + models.length + ' 款皮肤？删除后文件会从皮肤目录移除。')) return
+        deleteInFlight = true
+        try {
+          const failed = []
+          let deleted = 0
+          let missing = 0
+          for (const model of models) {
+            try {
+              const result = await deleteUserSkinById(model.folder)
+              // 宿主的 removed:false = 目录本来就不存在：不能算成「已删除」。
+              if (result !== null && typeof result === 'object' && result.removed === false) missing += 1
+              else deleted += 1
+            } catch (error) {
+              failed.push(model.folder + '：' + (error instanceof Error ? error.message : String(error)))
+            }
           }
-        }
-        importSelected.clear()
-        await loadUserSkins()
-        if (failed.length > 0) {
-          setImportStatus('部分删除失败：' + failed.join('；'), 'error')
-        } else if (userSkins.error !== '') {
-          setImportStatus('已删除，但刷新列表失败：' + userSkins.error + '。请点「刷新」重试。', 'error')
-        } else {
-          setImportStatus('已删除 ' + models.length + ' 款皮肤。', 'ok')
+          importSelected.clear()
+          await loadUserSkins()
+          if (failed.length > 0) {
+            // 删除部分失败 + 刷新也失败：两条信息都要说，否则列表还停在旧状态而提示只
+            // 说「部分失败」，用户不知道成功删掉的还在页面上。
+            setImportStatus('部分删除失败：' + failed.join('；')
+              + (userSkins.error !== '' ? '。刷新列表失败：' + userSkins.error + '。请点「刷新」重试。' : ''), 'error')
+          } else if (userSkins.error !== '') {
+            setImportStatus('已删除 ' + deleted + ' 款皮肤，但刷新列表失败：' + userSkins.error + '。请点「刷新」重试。', 'error')
+          } else if (missing > 0) {
+            setImportStatus(deleted > 0
+              ? '已删除 ' + deleted + ' 款皮肤；另有 ' + missing + ' 个目录已不存在。'
+              : '这些目录已经不存在，无需删除。', 'ok')
+          } else {
+            setImportStatus('已删除 ' + deleted + ' 款皮肤。', 'ok')
+          }
+        } finally {
+          deleteInFlight = false
         }
       }
 
@@ -14366,7 +16245,8 @@ function makeSettingsSection(React) {
         }
         for (const panel of panels) panel.hidden = panel.getAttribute('data-panel') !== id
         // Rails painted while the panel was hidden measured zero width.
-        if (id === 'skin' || id === 'import') paintAll()
+        // 主题页也有两条真 Rail（预览）；隐藏时量不到宽度，切回来要重画 / 重新量刻度。
+        if (id === 'skin' || id === 'import' || id === 'theme') paintAll()
         // 导入页隐藏时量不到宽度：切回来时重新钉高度、重画滚动条与滑轨。
         // 宿主的 dmk-skin-scroll-host 由 installSkinLayout 的 setTimeout(0) 加上，
         // 那时第一拍量到的是没锁滚动之前的高度，右侧滚动条会先闪一下再消失 ——
@@ -14384,9 +16264,18 @@ function makeSettingsSection(React) {
           void refreshFullAccess()
           if (typeof applyOtherFilter === 'function') applyOtherFilter()
         }
+        // 主题页头部状态在「主题页显示默认 / 皮肤页显示实际皮肤名」之间切换；
+        // 切页签时同步一次（也顺带修正主题按钮 / 徽标的当前状态）。
+        syncThemePage()
       }
       const onTabClick = (event) => { showTab(event.currentTarget.getAttribute('data-tab')) }
       for (const tab of tabs) tab.addEventListener('click', onTabClick)
+      const onThemeClick = (event) => {
+        if (!(event.target instanceof Element)) return
+        // 只有一个「默认」主题，应用按钮固定禁用；唯一动作是跳到皮肤页换滑块皮肤。
+        if (event.target.closest('[data-dmk-cta="theme-open-skins"]') !== null) showTab('skin')
+      }
+      if (themePanel !== null) themePanel.addEventListener('click', onThemeClick)
       const initialOtherTab = root.querySelector('.dmk-settings__tab.is-active')
       if (initialOtherTab !== null && initialOtherTab.getAttribute('data-tab') === 'other') lockOtherHost()
 
@@ -14410,9 +16299,11 @@ function makeSettingsSection(React) {
       const onNewCatKey = (event) => {
         if (event.key === 'Enter') {
           event.preventDefault()
+          event.stopPropagation()
           commitCatEditor()
         } else if (event.key === 'Escape') {
           event.preventDefault()
+          event.stopPropagation()
           closeCatEditor()
         }
       }
@@ -14558,14 +16449,17 @@ function makeSettingsSection(React) {
         // 组件被卸载（切到别的设置页 / 关掉设置）时必须把垫在宿主面板上的底色撤掉，
         // 否则别人的设置页也跟着不透明。
         clearOpaqueBackdrop()
+        closeLanguageMenu(false)
         if (settingsWatch !== null) settingsWatch.disconnect()
         window.removeEventListener('focus', refreshOnFocus)
         document.removeEventListener('visibilitychange', refreshOnFocus)
         for (const tab of tabs) tab.removeEventListener('click', onTabClick)
         if (otherSearch !== null) otherSearch.removeEventListener('input', onOtherInput)
         if (otherPanel !== null) otherPanel.removeEventListener('click', onOtherClick)
+        if (themePanel !== null) themePanel.removeEventListener('click', onThemeClick)
         document.removeEventListener('keydown', onOtherKeyDown, true)
         for (const detach of builtinDetachers) detach()
+        for (const detach of themeBindings) detach()
         clearUserEntries()
         for (const entry of railsRef.current) {
           const rail = entry.rail
@@ -14575,6 +16469,14 @@ function makeSettingsSection(React) {
           if (rail.root.parentElement !== null) rail.root.parentElement.removeChild(rail.root)
         }
         railsRef.current = []
+        for (const entry of themeEntries) {
+          const rail = entry.rail
+          RAILS.delete(rail)
+          LIVE_BALLS.delete(rail.planetBall)
+          LIVE_BALLS.delete(rail.offBall)
+          if (rail.root.parentElement !== null) rail.root.parentElement.removeChild(rail.root)
+        }
+        themeEntries.length = 0
       }
     }, [])
 
@@ -14592,6 +16494,7 @@ function makeSettingsSection(React) {
       shield: ['M12 3 4 6v6c0 4.5 3.4 7.6 8 9 4.6-1.4 8-4.5 8-9V6l-8-3Z', 'M12 8v4', 'M12 16h.01'],
       sliders: ['M4 7h7M15 7h5M4 12h2M10 12h10M4 17h10M18 17h2', 'M15 5a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z', 'M10 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z', 'M18 15a2 2 0 1 1 0 4 2 2 0 0 1 0-4Z'],
       star: ['m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3Z'],
+      globe: ['M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z', 'M3 12h18', 'M12 3c3.2 3.4 3.2 14.6 0 18', 'M12 3c-3.2 3.4-3.2 14.6 0 18'],
     }
     const otherIcon = (name) => h('svg', {
       viewBox: '0 0 24 24', width: 16, height: 16, 'aria-hidden': 'true', focusable: 'false',
@@ -14602,27 +16505,27 @@ function makeSettingsSection(React) {
     const OTHER_OPTIONS = {
       merge: {
         opt: 'merge', name: '合并模型', group: 'common', icon: 'layers', tone: 'teal',
-        desc: '把同一个提供方下的子模型收进父条目里，展开才显示；关掉后模型列表回到原生平铺。',
+        desc: '把同一提供方的子模型折叠到父条目下；关闭后平铺显示。',
         search: '合并 模型 子模型 折叠 原生 平铺 提供方',
       },
       hideNewSession: {
         opt: 'hide-new-session', name: '隐藏新会话按钮', group: 'common', icon: 'sidebar', tone: 'blue',
-        desc: '把左侧栏的「新会话」按钮藏起来（注入 CSS，不改 DSH 源码）；关掉后立刻恢复。',
+        desc: '隐藏左侧栏的「新会话」按钮。',
         search: '隐藏 新会话 按钮 左侧栏 CSS 恢复',
       },
       rememberWindowSize: {
         opt: 'remember-window-size', name: '记忆窗口大小', group: 'common', icon: 'window', tone: 'amber',
-        desc: '记住当前窗口大小，下次启动 DSH 时按这个尺寸打开（按内容区的逻辑像素记，换屏幕 / 改缩放比例时会自动收进可用范围）。',
+        desc: '记住当前窗口大小，下次启动时恢复。',
         search: '记住 记忆 窗口 大小 尺寸 屏幕 缩放 启动',
       },
       hideDiscovered: {
         opt: 'hide-discovered', name: '隐藏自动发现的模型组', group: 'more', icon: 'eyeOff', tone: 'violet',
-        desc: '把别的插件自动发现出来的模型组（名称带「(modlens vision)」那几组）从模型菜单里整组藏起来；只是不显示，路由照旧注册。',
+        desc: '隐藏其他插件自动发现的模型组。',
         search: '隐藏 自动 发现 模型组 modlens vision 路由 菜单',
       },
       restart: {
         opt: 'restart', name: '重启 DSH', group: 'more', icon: 'power', tone: 'amber',
-        desc: '开启后可使用重启入口；关闭后入口隐藏，记忆单独保存。',
+        desc: '开启后显示「重启」按钮。',
         search: '重启 DSH 入口 记忆',
       },
     }
@@ -14668,6 +16571,43 @@ function makeSettingsSection(React) {
       )
     }
 
+    // 语言在「更多设置」里是下拉菜单行（不是开关），单独用 tr() 生成并跳过 DOM
+    // 翻译层，切换语言时由 refreshLanguageRow() 直接更新文字。
+    const otherLanguageRow = () => {
+      const english = isEnglishUi()
+      return h('div', {
+        className: 'dmk-f-row dmk-f-row--lang',
+        'data-opt': 'language', 'data-frow': 'language', 'data-fgroup': 'more',
+        'data-fsearch': '语言 设置 显示 界面 language language settings locale display english 中文 英文',
+        'data-flang-row': 'language',
+        'data-dmk-i18n-skip': '1',
+      },
+        h('span', { className: 'dmk-f-row__icon dmk-tone-blue' }, otherIcon('globe')),
+        h('div', { className: 'dmk-f-row__main' },
+          h('div', { className: 'dmk-f-row__name', 'data-flang-name': '1' }, english ? 'Language' : '语言 Language'),
+          h('div', { className: 'dmk-f-row__desc', 'data-flang-desc': '1' }, english ? LANGUAGE_DESC_EN : LANGUAGE_DESC_ZH)
+        ),
+        h('div', { className: 'dmk-f-row__side' },
+          h('button', {
+            type: 'button',
+            className: 'dmk-lang-value',
+            'data-flang': 'language',
+            'aria-haspopup': 'menu', 'aria-expanded': 'false',
+            'aria-label': (english ? 'Language: ' : '语言：') + languageChoiceLabel(readLanguageChoice()),
+            title: english ? 'Change interface language' : '切换界面语言',
+            onClick: (event) => {
+              event.stopPropagation()
+              if (languageMenu !== null && languageMenuAnchor === event.currentTarget) closeLanguageMenu(false)
+              else openLanguageMenu(event.currentTarget)
+            },
+          },
+            h('span', { className: 'dmk-lang-label', 'data-flang-label': '1' }, languageChoiceLabel(readLanguageChoice())),
+            h('span', { className: 'dmk-lang-chev', 'aria-hidden': 'true' }, otherIcon('chevron'))
+          )
+        )
+      )
+    }
+
     const otherDangerBody = h('div', { className: 'dmk-f-exp__body', 'data-fbody': 'danger', hidden: true },
       h('div', { className: 'dmk-f-danger' },
         h('div', {
@@ -14679,7 +16619,7 @@ function makeSettingsSection(React) {
               h('span', { className: 'dmk-opt__tag dmk-opt__tag--danger' }, '危险')
             ),
             h('div', { className: 'dmk-f-row__desc' },
-              '勾选后，DSH 新建的对话默认使用完全权限（danger-full-access）：不再逐条确认，可直接执行敏感操作、修改文件或运行外部命令。')
+              '新会话默认使用完全权限，操作不再逐条确认。')
           ),
           h('div', { className: 'dmk-f-row__side' },
             h('button', {
@@ -14707,7 +16647,7 @@ function makeSettingsSection(React) {
           }, h('span', { className: 'dmk-switch__thumb' }))
         ),
         h('p', { className: 'dmk-danger-zone__note' },
-          '本功能默认关闭，只影响新会话；重启 DSH 或升级插件后会自动关闭，需要重新手动勾选。勾选之后可以打开「重启后仍然开启」，让这份开启跨重启保留（那个开关默认关闭、它自己会被记住）；手动取消勾选时它也一起回到关闭。')
+          '默认关闭，只影响新会话。重启 DSH 或升级插件后会自动关闭。开启「重启后仍然开启」可跨重启保留；取消本项也会关闭该开关。')
       )
     )
 
@@ -14726,7 +16666,7 @@ function makeSettingsSection(React) {
         ),
         h('div', { className: 'dmk-other__meta' },
           h('span', { className: 'dmk-other__meta-label' }, '全部设置'),
-          h('span', { className: 'dmk-other__count' }, '共 5 项设置')
+          h('span', { className: 'dmk-other__count' }, '共 6 项设置')
         ),
         h('section', { className: 'dmk-f-exp dmk-f-exp--common is-open', 'data-fexp': 'common' },
           h('button', {
@@ -14756,7 +16696,7 @@ function makeSettingsSection(React) {
           },
             h('span', { className: 'dmk-f-exp__icon' }, otherIcon('sliders')),
             h('span', { className: 'dmk-f-exp__title' }, '更多设置'),
-            h('span', { className: 'dmk-f-exp__sum', 'data-fsum': 'more' }, '2 项 · 0 项已开启'),
+            h('span', { className: 'dmk-f-exp__sum', 'data-fsum': 'more' }, '3 项 · 0 项已开启'),
             h('span', { className: 'dmk-f-exp__dots', 'data-fdots': 'more' },
               h('span', { className: 'dmk-f-exp__dot' }),
               h('span', { className: 'dmk-f-exp__dot' })
@@ -14765,6 +16705,7 @@ function makeSettingsSection(React) {
           ),
           h('div', { className: 'dmk-f-exp__body', 'data-fbody': 'more' },
             h('div', { className: 'dmk-f-list dmk-f-list--inner' },
+              otherLanguageRow(),
               otherRow('hideDiscovered'),
               otherRow('restart')
             )
@@ -14790,7 +16731,7 @@ function makeSettingsSection(React) {
           h('button', { type: 'button', className: 'dmk-settings__ghost', 'data-fother-clear': '1' }, '清除搜索')
         ),
         h('p', { className: 'dmk-settings__note' },
-          '「合并模型」「重启 DSH」「隐藏新会话按钮」「隐藏自动发现的模型组」「记忆窗口大小」的记忆单独保存，但受顶部总开关控制：总开关关掉时它们变灰、点不动，也不会改写记忆。')
+          '以上 5 个开关各自记忆，但受顶部总开关控制：总开关关闭时不可操作，已保存的选择也不会被改写。')
       )
     )
 
@@ -15064,9 +17005,51 @@ function makeSettingsSection(React) {
         })
       ),
       h('div', { className: 'dmk-settings__panel', 'data-panel': 'theme', hidden: true },
-        h('div', { className: 'dmk-theme-wip' },
-          h('span', { className: 'dmk-theme-wip__badge' }, '开发中'),
-          h('p', { className: 'dmk-theme-wip__text' }, '主题功能正在开发中，敬请期待。')
+        h('div', { className: 'dmk-theme' },
+          h('div', { className: 'dmk-theme__top' },
+            h('span', { className: 'dmk-theme__top-title' }, '全部主题'),
+            h('span', { className: 'dmk-theme__top-hint' }, '当前仅提供「默认」主题。')
+          ),
+          h('div', { className: 'dmk-theme__hero' },
+            h('div', { className: 'dmk-theme__copy' },
+              h('span', { className: 'dmk-theme__eyebrow' }, '当前主题 · 使用中'),
+              h('h2', { className: 'dmk-theme__name' }, '默认'),
+              h('p', { className: 'dmk-theme__desc', 'data-dmk-theme-desc': 'hero' }, '透明水晶滑轨，跟随 DSH 深浅色。'),
+              themeSwatches(false),
+              h('div', { className: 'dmk-theme__actions' },
+                h('button', {
+                  type: 'button',
+                  className: 'dmk-theme__apply',
+                  'data-dmk-theme-apply': '1',
+                  disabled: true,
+                }, '当前使用'),
+                h('button', {
+                  type: 'button',
+                  className: 'dmk-settings__ghost dmk-theme__link',
+                  'data-dmk-cta': 'theme-open-skins',
+                }, '查看皮肤 →')
+              )
+            ),
+            h('div', { className: 'dmk-theme__preview' }, themeDeck(false))
+          ),
+          h('div', { className: 'dmk-theme__grid' },
+            h('button', {
+              type: 'button',
+              className: 'dmk-theme__card is-active',
+              'data-dmk-theme-card': '1',
+              'aria-pressed': 'true',
+            },
+              themeDeck(true),
+              h('span', { className: 'dmk-theme__card-foot' },
+                h('span', { className: 'dmk-theme__card-name' },
+                  '默认',
+                  h('span', { className: 'dmk-theme__badge' }, '使用中')
+                ),
+                themeSwatches(true)
+              ),
+              h('span', { className: 'dmk-theme__card-meta', 'data-dmk-theme-desc': 'card' }, '透明水晶滑轨')
+            )
+          )
         )
       ),
       otherPanelVdom,
