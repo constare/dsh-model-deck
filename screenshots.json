@@ -1,12 +1,7 @@
 {
   "screenshots": [
-    "assets/readme/skins.png",
+    "assets/screenshots/01-skins.png",
     "assets/screenshots/02-effort.png",
-    "assets/screenshots/03-porcelain.png",
-    "assets/screenshots/04-moonstone.png",
-    "assets/screenshots/05-skin-menu.png",
-    "assets/screenshots/06-settings-skin.png",
-    "assets/screenshots/07-settings-other.png",
-    "assets/screenshots/08-settings-danger.png"
+    "assets/screenshots/03-settings-other.png"
   ]
 }

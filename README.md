@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/readme/skins.png" width="100%" alt="星球滑块、青花瓷、凝霜极光、透明水晶四款皮肤下的推理等级滑轨，左半深色、右半浅色" />
+  <img src="assets/screenshots/01-skins.png" width="100%" alt="星球滑块、青花瓷、凝霜极光、透明水晶四款皮肤下的推理等级滑轨，左半深色、右半浅色" />
 </div>
 
 # dsh-model-deck
@@ -114,7 +114,7 @@ dsh plugin --profile <profile> remove dsh-model-deck
 - 重启入口：Windows 依赖桌面端装好的重启脚本；macOS 使用原生 helper 自动退出并重开（无需额外安装，日志在 `~/.dsh/dsh-model-deck/restart.log`）。其它环境点「重启」只会提示手动重启，不会发请求。
 - 语言切换覆盖本插件自己的界面、内置皮肤名称 / 描述、菜单与弹窗；DSH 宿主的模型名、侧栏和设置框架等自带文字仍跟随 DSH 自己的语言。根模型菜单的「模型 / 推理等级 / 智能体团队协作」行标签会按插件语言本地化（Model / Effort / Agent teamwork）。
 
-插件市场展示的 8 张截图在 [`screenshots.json`](screenshots.json) 里声明。
+插件市场展示的 3 张截图在 [`screenshots.json`](screenshots.json) 里声明。
 
 
 ## 支持
